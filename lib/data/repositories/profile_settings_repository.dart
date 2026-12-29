@@ -61,7 +61,8 @@ class ProfileSettingsRepository implements IProfileSettingsRepository {
         useOfflineSimulation:
             prefs.getBool(_kUseOfflineSim) ?? defaults.useOfflineSimulation,
         cloudWatchLogGroup:
-            prefs.getString(_kCloudWatchLogGroup) ?? defaults.cloudWatchLogGroup,
+            prefs.getString(_kCloudWatchLogGroup) ??
+            defaults.cloudWatchLogGroup,
         cloudWatchRegion:
             prefs.getString(_kCloudWatchRegion) ?? defaults.cloudWatchRegion,
         enableCloudWatch:

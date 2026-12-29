@@ -357,7 +357,8 @@ class SettingsProvider extends ChangeNotifier {
         action: 'SIGN_IN',
         callSign: resolvedCallSign,
         isSuccess: true,
-        detail: 'Clearance: ${session.clearanceLevel ?? _settings.clearanceLevel}',
+        detail:
+            'Clearance: ${session.clearanceLevel ?? _settings.clearanceLevel}',
       );
       _isAuthenticating = false;
       notifyListeners();

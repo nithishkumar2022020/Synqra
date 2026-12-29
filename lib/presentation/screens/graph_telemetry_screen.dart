@@ -989,24 +989,27 @@ class _GraphTelemetryScreenState extends State<GraphTelemetryScreen>
                       final cwState = telemProv.cloudWatchState;
                       final isCwActive = cwState == CloudWatchState.active;
                       final isBuffering = cwState == CloudWatchState.buffering;
-                      final isCwEnabled = settingsProv.settings.enableCloudWatch;
+                      final isCwEnabled =
+                          settingsProv.settings.enableCloudWatch;
                       final recentLogs = telemProv.recentCloudWatchLogs;
 
-                      final stateLabel = !isCwEnabled
-                          ? 'DISABLED'
-                          : (isCwActive
-                              ? 'ACTIVE // DUAL-DISPATCH'
-                              : (isBuffering
-                                  ? 'BUFFERING // LOCAL AUDIT RING'
-                                  : 'ERROR / FAULT'));
+                      final stateLabel =
+                          !isCwEnabled
+                              ? 'DISABLED'
+                              : (isCwActive
+                                  ? 'ACTIVE // DUAL-DISPATCH'
+                                  : (isBuffering
+                                      ? 'BUFFERING // LOCAL AUDIT RING'
+                                      : 'ERROR / FAULT'));
 
-                      final badgeColor = !isCwEnabled
-                          ? mutedText
-                          : (isCwActive
-                              ? (isDark
-                                  ? AppTheme.nocturneSage
-                                  : AppTheme.parchmentSage)
-                              : (isBuffering ? vermilion : vermilion));
+                      final badgeColor =
+                          !isCwEnabled
+                              ? mutedText
+                              : (isCwActive
+                                  ? (isDark
+                                      ? AppTheme.nocturneSage
+                                      : AppTheme.parchmentSage)
+                                  : (isBuffering ? vermilion : vermilion));
 
                       return BrutalistContainer(
                         child: Column(
@@ -1159,8 +1162,10 @@ class _GraphTelemetryScreenState extends State<GraphTelemetryScreen>
                               ),
                               decoration: BoxDecoration(
                                 color: surfaceColor,
-                                border:
-                                    Border.all(color: borderColor, width: 1),
+                                border: Border.all(
+                                  color: borderColor,
+                                  width: 1,
+                                ),
                               ),
                               child: Text(
                                 telemProv.cloudWatchService?.getStreamName(
@@ -1186,93 +1191,102 @@ class _GraphTelemetryScreenState extends State<GraphTelemetryScreen>
                             ),
                             const SizedBox(height: 6),
                             Container(
-                              constraints:
-                                  const BoxConstraints(maxHeight: 160),
+                              constraints: const BoxConstraints(maxHeight: 160),
                               decoration: BoxDecoration(
                                 color: surfaceColor,
-                                border:
-                                    Border.all(color: borderColor, width: 1),
+                                border: Border.all(
+                                  color: borderColor,
+                                  width: 1,
+                                ),
                               ),
-                              child: recentLogs.isEmpty
-                                  ? Center(
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(16.0),
-                                        child: Text(
-                                          'No audit events recorded yet.\nRun a query or tap "DISPATCH AUDIT PULSE".',
-                                          textAlign: TextAlign.center,
-                                          style: AppTheme.monospace(
-                                            color: mutedText,
-                                            fontSize: 10,
+                              child:
+                                  recentLogs.isEmpty
+                                      ? Center(
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(16.0),
+                                          child: Text(
+                                            'No audit events recorded yet.\nRun a query or tap "DISPATCH AUDIT PULSE".',
+                                            textAlign: TextAlign.center,
+                                            style: AppTheme.monospace(
+                                              color: mutedText,
+                                              fontSize: 10,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    )
-                                  : ListView.separated(
-                                      shrinkWrap: true,
-                                      padding: const EdgeInsets.all(8),
-                                      itemCount:
-                                          recentLogs.length > 10
-                                              ? 10
-                                              : recentLogs.length,
-                                      separatorBuilder: (_, _) =>
-                                          Divider(color: borderColor, height: 8),
-                                      itemBuilder: (context, idx) {
-                                        final record = recentLogs[idx];
-                                        final isErr = record.level == 'ERROR';
-                                        final isWarn = record.level == 'WARN';
-                                        final lvlColor = isErr
-                                            ? vermilion
-                                            : (isWarn
-                                                ? (isDark
-                                                    ? AppTheme.nocturneAmber
-                                                    : AppTheme.parchmentAmber)
-                                                : (isDark
-                                                    ? AppTheme.nocturneSage
-                                                    : AppTheme.parchmentSage));
-                                        return Row(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              '[${record.level}]',
-                                              style: AppTheme.monospace(
-                                                color: lvlColor,
-                                                fontSize: 9,
-                                                fontWeight: FontWeight.bold,
-                                              ),
+                                      )
+                                      : ListView.separated(
+                                        shrinkWrap: true,
+                                        padding: const EdgeInsets.all(8),
+                                        itemCount:
+                                            recentLogs.length > 10
+                                                ? 10
+                                                : recentLogs.length,
+                                        separatorBuilder:
+                                            (_, _) => Divider(
+                                              color: borderColor,
+                                              height: 8,
                                             ),
-                                            const SizedBox(width: 6),
-                                            Expanded(
-                                              child: Text(
-                                                record.message,
-                                                maxLines: 2,
-                                                overflow:
-                                                    TextOverflow.ellipsis,
+                                        itemBuilder: (context, idx) {
+                                          final record = recentLogs[idx];
+                                          final isErr = record.level == 'ERROR';
+                                          final isWarn = record.level == 'WARN';
+                                          final lvlColor =
+                                              isErr
+                                                  ? vermilion
+                                                  : (isWarn
+                                                      ? (isDark
+                                                          ? AppTheme
+                                                              .nocturneAmber
+                                                          : AppTheme
+                                                              .parchmentAmber)
+                                                      : (isDark
+                                                          ? AppTheme
+                                                              .nocturneSage
+                                                          : AppTheme
+                                                              .parchmentSage));
+                                          return Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                '[${record.level}]',
                                                 style: AppTheme.monospace(
-                                                  color: textColor,
+                                                  color: lvlColor,
                                                   fontSize: 9,
+                                                  fontWeight: FontWeight.bold,
                                                 ),
                                               ),
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              '${record.timestamp.hour.toString().padLeft(2, '0')}:${record.timestamp.minute.toString().padLeft(2, '0')}:${record.timestamp.second.toString().padLeft(2, '0')}',
-                                              style: AppTheme.monospace(
-                                                color: mutedText,
-                                                fontSize: 8,
+                                              const SizedBox(width: 6),
+                                              Expanded(
+                                                child: Text(
+                                                  record.message,
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: AppTheme.monospace(
+                                                    color: textColor,
+                                                    fontSize: 9,
+                                                  ),
+                                                ),
                                               ),
-                                            ),
-                                          ],
-                                        );
-                                      },
-                                    ),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                '${record.timestamp.hour.toString().padLeft(2, '0')}:${record.timestamp.minute.toString().padLeft(2, '0')}:${record.timestamp.second.toString().padLeft(2, '0')}',
+                                                style: AppTheme.monospace(
+                                                  color: mutedText,
+                                                  fontSize: 8,
+                                                ),
+                                              ),
+                                            ],
+                                          );
+                                        },
+                                      ),
                             ),
                             const SizedBox(height: 12),
 
                             // CloudWatch Toggle & Action Pulse
                             Row(
-                              mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
                                   'ENABLE CLOUDWATCH TELEMETRY',
@@ -1313,8 +1327,7 @@ class _GraphTelemetryScreenState extends State<GraphTelemetryScreen>
                                     value: 1.0,
                                     unit: 'Count',
                                     dimensions: {
-                                      'Operator':
-                                          settingsProv.displayCallSign,
+                                      'Operator': settingsProv.displayCallSign,
                                     },
                                   );
                                   await telemProv.fetchLatestTelemetry();
@@ -1336,11 +1349,14 @@ class _GraphTelemetryScreenState extends State<GraphTelemetryScreen>
                               },
                               child: Container(
                                 alignment: Alignment.center,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
                                 decoration: BoxDecoration(
                                   border: Border.all(
-                                      color: vermilion, width: 2),
+                                    color: vermilion,
+                                    width: 2,
+                                  ),
                                   color: surfaceColor,
                                 ),
                                 child: Text(

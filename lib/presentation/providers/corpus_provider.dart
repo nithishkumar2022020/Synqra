@@ -19,8 +19,8 @@ class CorpusProvider extends ChangeNotifier {
   CorpusProvider({
     required ICorpusRepository repository,
     CloudWatchService? cloudWatchService,
-  })  : _repository = repository,
-        _cloudWatchService = cloudWatchService {
+  }) : _repository = repository,
+       _cloudWatchService = cloudWatchService {
     loadManifest();
   }
 

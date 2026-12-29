@@ -12,8 +12,8 @@ class TelemetryProvider extends ChangeNotifier {
   TelemetryProvider({
     required ITelemetryRepository repository,
     CloudWatchService? cloudWatchService,
-  })  : _repository = repository,
-        _cloudWatchService = cloudWatchService {
+  }) : _repository = repository,
+       _cloudWatchService = cloudWatchService {
     fetchLatestTelemetry();
   }
 
@@ -24,11 +24,9 @@ class TelemetryProvider extends ChangeNotifier {
   CloudWatchState get cloudWatchState =>
       _cloudWatchService?.state ?? CloudWatchState.active;
 
-  int get cloudWatchEventsCount =>
-      _cloudWatchService?.eventsIngestedCount ?? 0;
+  int get cloudWatchEventsCount => _cloudWatchService?.eventsIngestedCount ?? 0;
 
-  String get cloudWatchRegion =>
-      _cloudWatchService?.region ?? 'ap-southeast-2';
+  String get cloudWatchRegion => _cloudWatchService?.region ?? 'ap-southeast-2';
 
   String get cloudWatchLogGroup =>
       _cloudWatchService?.logGroupName ?? '/synqra/archival-rag';

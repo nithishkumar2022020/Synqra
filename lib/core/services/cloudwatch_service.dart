@@ -58,9 +58,10 @@ class CloudWatchMetricDatum {
       'Unit': unit,
       'Timestamp': timestamp.toUtc().toIso8601String(),
       if (dimensions.isNotEmpty)
-        'Dimensions': dimensions.entries
-            .map((e) => {'Name': e.key, 'Value': e.value})
-            .toList(),
+        'Dimensions':
+            dimensions.entries
+                .map((e) => {'Name': e.key, 'Value': e.value})
+                .toList(),
     };
   }
 }
@@ -110,8 +111,10 @@ class CloudWatchService {
     final now = DateTime.now().toUtc();
     final dateStr =
         '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-    final sanitizedCallSign =
-        callSign.replaceAll(RegExp(r'[^a-zA-Z0-9_\-\.]'), '_');
+    final sanitizedCallSign = callSign.replaceAll(
+      RegExp(r'[^a-zA-Z0-9_\-\.]'),
+      '_',
+    );
     return 'operator-$sanitizedCallSign/$dateStr';
   }
 
@@ -211,9 +214,10 @@ class CloudWatchService {
   }) async {
     await logEvent(
       level: isSuccess ? 'INFO' : 'ERROR',
-      message: isSuccess
-          ? 'RAG query completed successfully'
-          : 'RAG query failed: $error',
+      message:
+          isSuccess
+              ? 'RAG query completed successfully'
+              : 'RAG query failed: $error',
       callSign: callSign,
       metadata: {
         'prompt_length': prompt.length,
@@ -251,9 +255,10 @@ class CloudWatchService {
   }) async {
     await logEvent(
       level: isSuccess ? 'INFO' : 'ERROR',
-      message: isSuccess
-          ? 'Ingested $filename ($chunkCount chunks) [$strategy]'
-          : 'Failed to ingest $filename: $error',
+      message:
+          isSuccess
+              ? 'Ingested $filename ($chunkCount chunks) [$strategy]'
+              : 'Failed to ingest $filename: $error',
       callSign: callSign,
       metadata: {
         'filename': filename,

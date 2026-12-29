@@ -303,12 +303,14 @@ class RagSessionProvider extends ChangeNotifier {
         _markActiveSteps(ProcessStepState.completed);
         _finishTiming();
         _parsedSegments = CitationParser.parse(_streamedAnswer);
-        final tokenCount = _streamedAnswer.trim().isEmpty
-            ? 0
-            : _streamedAnswer.split(RegExp(r'\s+')).length;
+        final tokenCount =
+            _streamedAnswer.trim().isEmpty
+                ? 0
+                : _streamedAnswer.split(RegExp(r'\s+')).length;
         _cloudWatchService?.logQuery(
           prompt: _currentQuery,
-          latencyMs: _lastDuration?.inMilliseconds ??
+          latencyMs:
+              _lastDuration?.inMilliseconds ??
               _elapsedSinceStart().inMilliseconds,
           tokenCount: tokenCount,
           citationCount: _citations.length,
@@ -322,12 +324,14 @@ class RagSessionProvider extends ChangeNotifier {
         _errorMessage = msg;
         _markActiveSteps(ProcessStepState.failed, detailOverride: msg);
         _finishTiming();
-        final tokenCount = _streamedAnswer.trim().isEmpty
-            ? 0
-            : _streamedAnswer.split(RegExp(r'\s+')).length;
+        final tokenCount =
+            _streamedAnswer.trim().isEmpty
+                ? 0
+                : _streamedAnswer.split(RegExp(r'\s+')).length;
         _cloudWatchService?.logQuery(
           prompt: _currentQuery,
-          latencyMs: _lastDuration?.inMilliseconds ??
+          latencyMs:
+              _lastDuration?.inMilliseconds ??
               _elapsedSinceStart().inMilliseconds,
           tokenCount: tokenCount,
           citationCount: _citations.length,
@@ -356,7 +360,8 @@ class RagSessionProvider extends ChangeNotifier {
         message: 'RAG query stream cancelled by operator',
         metadata: {
           'prompt': _currentQuery,
-          'elapsed_ms': _lastDuration?.inMilliseconds ??
+          'elapsed_ms':
+              _lastDuration?.inMilliseconds ??
               _elapsedSinceStart().inMilliseconds,
         },
       );

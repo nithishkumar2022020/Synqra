@@ -42,8 +42,14 @@ void main() {
       expect(json['Timestamp'], equals(now.toIso8601String()));
       final dims = json['Dimensions'] as List;
       expect(dims.length, equals(2));
-      expect(dims.any((d) => d['Name'] == 'Operator' && d['Value'] == 'ARCH-9942'), isTrue);
-      expect(dims.any((d) => d['Name'] == 'Status' && d['Value'] == 'OK'), isTrue);
+      expect(
+        dims.any((d) => d['Name'] == 'Operator' && d['Value'] == 'ARCH-9942'),
+        isTrue,
+      );
+      expect(
+        dims.any((d) => d['Name'] == 'Status' && d['Value'] == 'OK'),
+        isTrue,
+      );
     });
 
     test('getStreamName sanitizes special characters and appends UTC date', () {
@@ -72,20 +78,23 @@ void main() {
       expect(service.eventsIngestedCount, equals(1));
       expect(service.recentLogs.length, equals(1));
       expect(service.recentLogs.first.level, equals('INFO'));
-      expect(service.recentLogs.first.message, equals('System initialization pulse'));
+      expect(
+        service.recentLogs.first.message,
+        equals('System initialization pulse'),
+      );
     });
 
     test('logEvent respects maxBufferedLogs cap', () async {
       final service = CloudWatchService();
       for (int i = 0; i < 75; i++) {
-        await service.logEvent(
-          level: 'DEBUG',
-          message: 'Pulse $i',
-        );
+        await service.logEvent(level: 'DEBUG', message: 'Pulse $i');
       }
 
       expect(service.eventsIngestedCount, equals(75));
-      expect(service.recentLogs.length, equals(CloudWatchService.maxBufferedLogs));
+      expect(
+        service.recentLogs.length,
+        equals(CloudWatchService.maxBufferedLogs),
+      );
       expect(service.recentLogs.first.message, equals('Pulse 74'));
     });
 
@@ -99,7 +108,10 @@ void main() {
       );
 
       expect(service.recentMetrics.length, equals(1));
-      expect(service.recentMetrics.first.metricName, equals('DenseCosineScore'));
+      expect(
+        service.recentMetrics.first.metricName,
+        equals('DenseCosineScore'),
+      );
       expect(service.recentMetrics.first.value, equals(0.945));
     });
 
@@ -107,8 +119,14 @@ void main() {
       final service = CloudWatchService(isEnabled: false);
       expect(service.state, equals(CloudWatchState.disabled));
 
-      final logOk = await service.logEvent(level: 'INFO', message: 'Should be ignored');
-      final metricOk = await service.putMetric(metricName: 'IgnoredMetric', value: 1.0);
+      final logOk = await service.logEvent(
+        level: 'INFO',
+        message: 'Should be ignored',
+      );
+      final metricOk = await service.putMetric(
+        metricName: 'IgnoredMetric',
+        value: 1.0,
+      );
 
       expect(logOk, isFalse);
       expect(metricOk, isFalse);
@@ -137,28 +155,47 @@ void main() {
       expect(service.recentLogs.first.metadata['citations_count'], equals(3));
 
       expect(service.recentMetrics.length, equals(2));
-      expect(service.recentMetrics.any((m) => m.metricName == 'QueryLatency' && m.value == 185.0), isTrue);
-      expect(service.recentMetrics.any((m) => m.metricName == 'TokensStreamed' && m.value == 42.0), isTrue);
-    });
-
-    test('logIngest records ingestion metadata and chunk count metric', () async {
-      final service = CloudWatchService();
-      await service.logIngest(
-        filename: 'neural_ir_paper.pdf',
-        chunkCount: 16,
-        strategy: 'SEMANTIC',
-        callSign: 'ARCH-9942',
-        isSuccess: true,
+      expect(
+        service.recentMetrics.any(
+          (m) => m.metricName == 'QueryLatency' && m.value == 185.0,
+        ),
+        isTrue,
       );
-
-      expect(service.recentLogs.length, equals(1));
-      expect(service.recentLogs.first.message, contains('neural_ir_paper.pdf'));
-      expect(service.recentLogs.first.metadata['chunks'], equals(16));
-
-      expect(service.recentMetrics.length, equals(1));
-      expect(service.recentMetrics.first.metricName, equals('ChunksIngested'));
-      expect(service.recentMetrics.first.value, equals(16.0));
+      expect(
+        service.recentMetrics.any(
+          (m) => m.metricName == 'TokensStreamed' && m.value == 42.0,
+        ),
+        isTrue,
+      );
     });
+
+    test(
+      'logIngest records ingestion metadata and chunk count metric',
+      () async {
+        final service = CloudWatchService();
+        await service.logIngest(
+          filename: 'neural_ir_paper.pdf',
+          chunkCount: 16,
+          strategy: 'SEMANTIC',
+          callSign: 'ARCH-9942',
+          isSuccess: true,
+        );
+
+        expect(service.recentLogs.length, equals(1));
+        expect(
+          service.recentLogs.first.message,
+          contains('neural_ir_paper.pdf'),
+        );
+        expect(service.recentLogs.first.metadata['chunks'], equals(16));
+
+        expect(service.recentMetrics.length, equals(1));
+        expect(
+          service.recentMetrics.first.metricName,
+          equals('ChunksIngested'),
+        );
+        expect(service.recentMetrics.first.value, equals(16.0));
+      },
+    );
 
     test('logAuth records operator authentication actions', () async {
       final service = CloudWatchService();
@@ -171,58 +208,69 @@ void main() {
 
       expect(service.recentLogs.length, equals(1));
       expect(service.recentLogs.first.level, equals('INFO'));
-      expect(service.recentLogs.first.message, equals('Operator auth action: SIGN_IN'));
-      expect(service.recentLogs.first.metadata['call_sign'], equals('ARCH-9942'));
+      expect(
+        service.recentLogs.first.message,
+        equals('Operator auth action: SIGN_IN'),
+      );
+      expect(
+        service.recentLogs.first.metadata['call_sign'],
+        equals('ARCH-9942'),
+      );
     });
   });
 
   group('AWS SigV4 PutLogEvents Mock Dispatch Tests', () {
-    test('sends signed AWS SigV4 PutLogEvents request when credentials exist', () async {
-      String? capturedAuthHeader;
-      String? capturedTargetHeader;
-      String? capturedBody;
+    test(
+      'sends signed AWS SigV4 PutLogEvents request when credentials exist',
+      () async {
+        String? capturedAuthHeader;
+        String? capturedTargetHeader;
+        String? capturedBody;
 
-      final mockClient = MockClient((request) async {
-        capturedAuthHeader = request.headers['authorization'];
-        capturedTargetHeader = request.headers['x-amz-target'];
-        capturedBody = request.body;
+        final mockClient = MockClient((request) async {
+          capturedAuthHeader = request.headers['authorization'];
+          capturedTargetHeader = request.headers['x-amz-target'];
+          capturedBody = request.body;
 
-        return http.Response(
-          jsonEncode({
-            'nextSequenceToken': '495912345678901234567890',
-          }),
-          200,
-          headers: {'content-type': 'application/x-amz-json-1.1'},
+          return http.Response(
+            jsonEncode({'nextSequenceToken': '495912345678901234567890'}),
+            200,
+            headers: {'content-type': 'application/x-amz-json-1.1'},
+          );
+        });
+
+        final service = CloudWatchService(
+          region: 'ap-southeast-2',
+          logGroupName: '/synqra/archival-rag',
+          httpClient: mockClient,
+          credentialsProvider:
+              () async => const AWSCredentials(
+                'ASIAIOSFODNN7EXAMPLE',
+                'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+                'SESSION_TOKEN_EXAMPLE',
+              ),
         );
-      });
 
-      final service = CloudWatchService(
-        region: 'ap-southeast-2',
-        logGroupName: '/synqra/archival-rag',
-        httpClient: mockClient,
-        credentialsProvider: () async => const AWSCredentials(
-          'ASIAIOSFODNN7EXAMPLE',
-          'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
-          'SESSION_TOKEN_EXAMPLE',
-        ),
-      );
+        final success = await service.logEvent(
+          level: 'INFO',
+          message: 'Signed SigV4 telemetry event',
+          callSign: 'ARCH-9942',
+        );
 
-      final success = await service.logEvent(
-        level: 'INFO',
-        message: 'Signed SigV4 telemetry event',
-        callSign: 'ARCH-9942',
-      );
+        expect(success, isTrue);
+        expect(service.state, equals(CloudWatchState.active));
+        expect(capturedAuthHeader, isNotNull);
+        expect(capturedAuthHeader, contains('AWS4-HMAC-SHA256'));
+        expect(
+          capturedAuthHeader,
+          contains('ap-southeast-2/logs/aws4_request'),
+        );
+        expect(capturedTargetHeader, equals('Logs_20140328.PutLogEvents'));
 
-      expect(success, isTrue);
-      expect(service.state, equals(CloudWatchState.active));
-      expect(capturedAuthHeader, isNotNull);
-      expect(capturedAuthHeader, contains('AWS4-HMAC-SHA256'));
-      expect(capturedAuthHeader, contains('ap-southeast-2/logs/aws4_request'));
-      expect(capturedTargetHeader, equals('Logs_20140328.PutLogEvents'));
-
-      final payload = jsonDecode(capturedBody!);
-      expect(payload['logGroupName'], equals('/synqra/archival-rag'));
-      expect((payload['logEvents'] as List).length, equals(1));
-    });
+        final payload = jsonDecode(capturedBody!);
+        expect(payload['logGroupName'], equals('/synqra/archival-rag'));
+        expect((payload['logEvents'] as List).length, equals(1));
+      },
+    );
   });
 }

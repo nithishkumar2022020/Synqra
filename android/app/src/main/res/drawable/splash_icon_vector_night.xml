@@ -5,45 +5,55 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Neo-Brutalist Hard Drop Shadow -->
+    <!-- Architectural Folio Surface -->
     <path
-        android:fillColor="#E6DFD5"
-        android:pathData="M24,24 h64 v64 h-64 z" />
-
-    <!-- Main Terminal Card Surface -->
-    <path
-        android:fillColor="#1C1A18"
-        android:pathData="M20,20 h64 v64 h-64 z" />
-
-    <!-- Terminal Card Border -->
-    <path
-        android:strokeColor="#E6DFD5"
-        android:strokeWidth="3.5"
+        android:fillColor="#0C121E"
+        android:strokeColor="#586C8C"
+        android:strokeWidth="2.4"
         android:strokeLineJoin="miter"
-        android:pathData="M20,20 h64 v64 h-64 z" />
+        android:pathData="M29,26 L68,26 L79,37 L79,82 L29,82 Z" />
 
-    <!-- Top Terminal Header Bar Line -->
+    <!-- Dog-Ear Manuscript Fold Seam -->
     <path
-        android:strokeColor="#E6DFD5"
-        android:strokeWidth="2"
-        android:pathData="M20,33 h64" />
+        android:strokeColor="#586C8C"
+        android:strokeWidth="1.6"
+        android:pathData="M68,26 L68,37 L79,37" />
 
-    <!-- Top Left Terminal Dot -->
+    <!-- Left 2.5px Emerald Verification Spine -->
     <path
-        android:fillColor="#E04838"
-        android:pathData="M27,26.5 a2,2 0 1,0 0.001,0 z" />
-
-    <!-- Bold Vermilion Prompt Chevron (>) -->
-    <path
-        android:strokeColor="#E04838"
-        android:strokeWidth="5"
+        android:strokeColor="#10B981"
+        android:strokeWidth="3.4"
         android:strokeLineCap="square"
-        android:strokeLineJoin="miter"
-        android:pathData="M35,43 L48,53 L35,63" />
+        android:pathData="M30.5,28 L30.5,80" />
 
-    <!-- Bold Vermilion Terminal Cursor Block (▌) -->
+    <!-- Subtle Manuscript Ledger Rules -->
     <path
-        android:fillColor="#E04838"
-        android:pathData="M55,43 h13 v20 h-13 z" />
+        android:strokeColor="#1A253A"
+        android:strokeWidth="1.4"
+        android:pathData="M39,44 L62,44 M39,54 L69,54 M39,64 L69,64" />
 
+    <!-- S-Curve Bezier Provenance Arc -->
+    <path
+        android:strokeColor="#22D3EE"
+        android:strokeWidth="3.0"
+        android:strokeLineCap="square"
+        android:pathData="M43,67 C43,49 65,59 65,41" />
+
+    <!-- Bottom-Left PDF Span Square Node -->
+    <path
+        android:fillColor="#0C121E"
+        android:strokeColor="#10B981"
+        android:strokeWidth="2.2"
+        android:pathData="M39.5,63.5 h7 v7 h-7 z" />
+
+    <!-- Top-Right Verified Claim Square Node -->
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M61.5,37.5 h7 v7 h-7 z" />
+
+    <!-- Focal Crosshair Reticle -->
+    <path
+        android:strokeColor="#F8FAFC"
+        android:strokeWidth="1.4"
+        android:pathData="M51,54 L57,54 M54,51 L54,57" />
 </vector>
