@@ -12,7 +12,7 @@
 
 <!-- CI, Quality & Live Docs -->
 <p align="center">
-  <a href="https://github.com/nithishkumar2022020/Synqra/actions/workflows/flutter-ci.yml"><img src="https://github.com/nithishkumar2022020/Synqra/actions/workflows/flutter-ci.yml/badge.svg?branch=Develop" alt="Flutter CI" /></a>
+  <a href="https://github.com/nithishkumar2022020/Synqra/actions/workflows/flutter-ci.yml"><img src="https://github.com/nithishkumar2022020/Synqra/actions/workflows/flutter-ci.yml/badge.svg?branch=main" alt="Flutter CI" /></a>
   <a href="https://github.com/nithishkumar2022020/Synqra/actions/workflows/deploy-docs.yml"><img src="https://github.com/nithishkumar2022020/Synqra/actions/workflows/deploy-docs.yml/badge.svg" alt="Deploy MkDocs" /></a>
   <a href="test/scholar_mobile_2225_test.dart"><img src="https://img.shields.io/badge/Tests-91%20Passing-10B981?style=flat-square&logo=checkmarx&logoColor=white" alt="91 Passing Tests" /></a>
   <a href="lib/core/theme/scholar_theme.dart"><img src="https://img.shields.io/badge/Accessibility-WCAG%202.2%20AA%20%C2%B7%201.6x%20Type-22D3EE?style=flat-square" alt="WCAG 2.2 AA & 1.6x Dynamic Type" /></a>
