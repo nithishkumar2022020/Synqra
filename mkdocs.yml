@@ -1,8 +1,8 @@
-site_name: "SYNQRA Documentation"
-site_description: "Neural Retrieval & Attribution Canvas // Archival RAG Client in Flutter"
+site_name: "SYNQRA Scholar Documentation"
+site_description: "Verifiable Scientific Literature Discovery, Hybrid pgvector + tsvector RAG & Page-Level Provenance Studio"
 site_author: "SYNQRA Team"
-repo_name: "Flutter-Project"
-repo_url: "https://github.com/your-username/Flutter-Project"
+repo_name: "nithishkumar2022020/Synqra"
+repo_url: "https://github.com/nithishkumar2022020/Synqra"
 
 theme:
   name: material
