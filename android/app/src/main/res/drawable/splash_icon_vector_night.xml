@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Architectural Folio Surface -->
+    <path
+        android:fillColor="#0C121E"
+        android:strokeColor="#586C8C"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="miter"
+        android:pathData="M29,26 L68,26 L79,37 L79,82 L29,82 Z" />
+
+    <!-- Dog-Ear Manuscript Fold Seam -->
+    <path
+        android:strokeColor="#586C8C"
+        android:strokeWidth="1.6"
+        android:pathData="M68,26 L68,37 L79,37" />
+
+    <!-- Left 2.5px Emerald Verification Spine -->
+    <path
+        android:strokeColor="#10B981"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="square"
+        android:pathData="M30.5,28 L30.5,80" />
+
+    <!-- Subtle Manuscript Ledger Rules -->
+    <path
+        android:strokeColor="#1A253A"
+        android:strokeWidth="1.4"
+        android:pathData="M39,44 L62,44 M39,54 L69,54 M39,64 L69,64" />
+
+    <!-- S-Curve Bezier Provenance Arc -->
+    <path
+        android:strokeColor="#22D3EE"
+        android:strokeWidth="3.0"
+        android:strokeLineCap="square"
+        android:pathData="M43,67 C43,49 65,59 65,41" />
+
+    <!-- Bottom-Left PDF Span Square Node -->
+    <path
+        android:fillColor="#0C121E"
+        android:strokeColor="#10B981"
+        android:strokeWidth="2.2"
+        android:pathData="M39.5,63.5 h7 v7 h-7 z" />
+
+    <!-- Top-Right Verified Claim Square Node -->
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M61.5,37.5 h7 v7 h-7 z" />
+
+    <!-- Focal Crosshair Reticle -->
+    <path
+        android:strokeColor="#F8FAFC"
+        android:strokeWidth="1.4"
+        android:pathData="M51,54 L57,54 M54,51 L54,57" />
+</vector>

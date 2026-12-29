@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "path": "~/.gemini/config/skills",
+      "include_only": [
+        "ui-ux-pro-max",
+        "frontend-design",
+        "web-design-guidelines",
+        "sleek-design-mobile-apps"
+      ]
+    }
+  ]
+}

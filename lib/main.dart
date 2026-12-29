@@ -1,12 +1,15 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'core/services/cloudwatch_service.dart';
+import 'core/services/otel_telemetry_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/scholar_theme.dart';
 import 'data/repositories/corpus_repository.dart';
 import 'data/repositories/mock_telemetry_repository.dart';
 import 'data/repositories/profile_settings_repository.dart';
 import 'data/repositories/rag_stream_repository.dart';
+import 'data/services/synqra_scholar_api_client.dart';
 import 'domain/repositories/i_corpus_repository.dart';
 import 'domain/repositories/i_profile_settings_repository.dart';
 import 'domain/repositories/i_rag_stream_repository.dart';
@@ -14,22 +17,25 @@ import 'domain/repositories/i_telemetry_repository.dart';
 import 'firebase_options.dart';
 import 'presentation/providers/corpus_provider.dart';
 import 'presentation/providers/rag_session_provider.dart';
+import 'presentation/providers/scholar_studio_provider.dart';
 import 'presentation/providers/settings_provider.dart';
 import 'presentation/providers/telemetry_provider.dart';
-import 'presentation/screens/archival_splash_screen.dart';
+import 'presentation/screens/scholar/adaptive_scholar_shell.dart';
+import 'presentation/screens/scholar/scholar_auth_screen.dart';
+import 'presentation/widgets/scholar_brand_motion.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  GoogleFonts.config.allowRuntimeFetching = false;
 
-  try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-  } catch (_) {
-    // Graceful initialization fallback for local/offline testing
-  }
+  // Non-blocking $0 Firebase Auth bootstrap
+  Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  ).catchError((_) => Firebase.app());
 
+  final otelService = OtelTelemetryService();
+  final scholarApiClient = SynqraScholarApiClient(otel: otelService);
+
+  final CloudWatchService cloudWatchService = CloudWatchService();
   final IRagStreamRepository ragStreamRepo = RagStreamRepository();
   final ICorpusRepository corpusRepo = CorpusRepository();
   final ITelemetryRepository telemetryRepo = MockTelemetryRepository();
@@ -38,37 +44,69 @@ void main() async {
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider.value(value: otelService),
         ChangeNotifierProvider(
-          create: (_) => SettingsProvider(repository: settingsRepo),
+          create:
+              (_) => ScholarStudioProvider(
+                api: scholarApiClient,
+                otel: otelService,
+              ),
         ),
         ChangeNotifierProvider(
-          create: (_) => RagSessionProvider(repository: ragStreamRepo),
+          create:
+              (_) => SettingsProvider(
+                repository: settingsRepo,
+                cloudWatchService: cloudWatchService,
+              ),
         ),
         ChangeNotifierProvider(
-          create: (_) => CorpusProvider(repository: corpusRepo),
+          create:
+              (_) => RagSessionProvider(
+                repository: ragStreamRepo,
+                cloudWatchService: cloudWatchService,
+              ),
         ),
         ChangeNotifierProvider(
-          create: (_) => TelemetryProvider(repository: telemetryRepo),
+          create:
+              (_) => CorpusProvider(
+                repository: corpusRepo,
+                cloudWatchService: cloudWatchService,
+              ),
+        ),
+        ChangeNotifierProvider(
+          create:
+              (_) => TelemetryProvider(
+                repository: telemetryRepo,
+                cloudWatchService: cloudWatchService,
+              ),
         ),
       ],
-      child: const RagApplication(),
+      child: const SynqraScholarApp(),
     ),
   );
 }
 
-class RagApplication extends StatelessWidget {
-  const RagApplication({super.key});
+class SynqraScholarApp extends StatelessWidget {
+  const SynqraScholarApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<SettingsProvider>(
-      builder: (context, settingsProv, _) {
-        final isDark = settingsProv.isNocturneMode;
+    return Consumer<ScholarStudioProvider>(
+      builder: (context, studio, _) {
         return MaterialApp(
-          title: 'Archival RAG Shell',
+          title: 'SYNQRA Scholar',
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.buildTheme(isDark),
-          home: const ArchivalSplashScreen(),
+          scrollBehavior: const SynqraScrollBehavior(),
+          theme: ScholarTheme.build(isDark: false),
+          darkTheme: ScholarTheme.build(isDark: true),
+          themeMode: studio.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+          home: ScholarBootOverlay(
+            isAppInitialized: studio.isInitialized,
+            child:
+                studio.isSignedIn
+                    ? AdaptiveScholarShell(onSignedOut: () {})
+                    : ScholarAuthScreen(onAuthenticated: () {}),
+          ),
         );
       },
     );

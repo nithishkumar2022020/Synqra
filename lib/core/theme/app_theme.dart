@@ -1,5 +1,25 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
+/// Global smooth scroll behavior enabling inertial momentum scrolling
+/// and fluid trackpad/mouse/touch gestures across all platforms (Web, Desktop, Mobile).
+class SynqraScrollBehavior extends MaterialScrollBehavior {
+  const SynqraScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+  }
+}
 
 class AppTheme {
   // Parchment Mode Palette
@@ -112,6 +132,7 @@ class AppTheme {
     required Color color,
     double fontSize = 12,
     FontWeight fontWeight = FontWeight.w600,
+    double? height,
     double? letterSpacing,
   }) {
     try {
@@ -119,6 +140,7 @@ class AppTheme {
         color: color,
         fontSize: fontSize,
         fontWeight: fontWeight,
+        height: height,
         letterSpacing: letterSpacing,
       ).copyWith(fontFamilyFallback: const ['monospace', 'Courier New']);
     } catch (_) {
@@ -127,6 +149,7 @@ class AppTheme {
         color: color,
         fontSize: fontSize,
         fontWeight: fontWeight,
+        height: height,
         letterSpacing: letterSpacing,
       );
     }

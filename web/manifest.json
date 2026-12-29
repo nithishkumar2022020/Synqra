@@ -1,12 +1,12 @@
 {
-    "name": "Synqra",
-    "short_name": "Synqra",
+    "name": "SYNQRA Scholar",
+    "short_name": "SYNQRA",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#F5EFE6",
-    "theme_color": "#C83228",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#060A12",
+    "theme_color": "#10B981",
+    "description": "SYNQRA Scholar — Evidence-first literature discovery, hybrid pgvector + lexical RAG, and claim-audited synthesis.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
