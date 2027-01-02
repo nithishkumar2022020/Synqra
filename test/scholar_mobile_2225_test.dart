@@ -147,16 +147,32 @@ Future<void> _ensureGraphicBuiltInActiveTab(
   final target = find.byKey(graphicKey);
   if (target.evaluate().isNotEmpty) return;
 
-  final scrollables = find.byType(Scrollable);
-  if (scrollables.evaluate().isNotEmpty) {
-    await tester.scrollUntilVisible(
-      target,
-      220,
-      scrollable: scrollables.first,
-      maxScrolls: 20,
-    );
-    await tester.pumpAndSettle();
+  final listViews = find.byType(ListView);
+  final scrollables =
+      listViews.evaluate().isNotEmpty
+          ? find.descendant(
+            of: listViews.first,
+            matching: find.byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            ),
+          )
+          : find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          );
+  if (scrollables.evaluate().isEmpty) return;
+
+  final state = tester.state<ScrollableState>(scrollables.first);
+  final pos = state.position;
+  for (var offset = 0.0; offset <= pos.maxScrollExtent + 600; offset += 420) {
+    pos.jumpTo(offset.clamp(0.0, pos.maxScrollExtent));
+    await tester.pump();
+    if (target.evaluate().isNotEmpty) {
+      await tester.pumpAndSettle();
+      return;
+    }
+    if (offset >= pos.maxScrollExtent) break;
   }
+  await tester.pumpAndSettle();
 }
 
 Future<void> _verifyZeroOverflowAcrossShell({
@@ -767,6 +783,19 @@ void main() {
         );
 
         // Verify Review Gate banner switches from Icons.lock_outline -> Icons.lock_open_outlined upon approval
+        final approveBtn = find.byKey(const Key('btn_approve_draft'));
+        if (approveBtn.evaluate().isEmpty) {
+          final studioScroll = find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          );
+          await tester.scrollUntilVisible(
+            approveBtn,
+            300,
+            scrollable: studioScroll.first,
+            maxScrolls: 30,
+          );
+          await tester.pumpAndSettle();
+        }
         final studioScreen = find.byType(ResearchStudioScreen);
         expect(
           find.descendant(
@@ -783,7 +812,6 @@ void main() {
           findsNothing,
         );
 
-        final approveBtn = find.byKey(const Key('btn_approve_draft'));
         await tester.ensureVisible(approveBtn);
         await tester.tap(approveBtn);
         await tester.pumpAndSettle();

@@ -1,5 +1,6 @@
 class ProfileSettings {
-  static const String defaultProductionDomain = 'synqra-api.duckdns.org';
+  static const String defaultProductionDomain =
+      'synqra-api.grayplant-4c01bcbb.southeastasia.azurecontainerapps.io';
   static const String liveBaseUrl = 'https://$defaultProductionDomain';
   static const String productionEndpoint = '$liveBaseUrl/questions/stream';
   static const String defaultEndpoint = productionEndpoint;

@@ -623,7 +623,7 @@ class _GraphTelemetryScreenState extends State<GraphTelemetryScreen>
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Note: Production backend uses https://synqra-api.duckdns.org (ATS/CORS enabled, JWT Bearer tokens attached). For physical Pixel on localhost, run adb reverse tcp:8000 tcp:8000.',
+                          'Note: Production backend uses ${ProfileSettings.liveBaseUrl} (Azure Container Apps + Neon pgvector + R2, Entra ID JWT / X-SYNQRA-BYOK). For physical Pixel on localhost, run adb reverse tcp:8000 tcp:8000.',
                           style: AppTheme.monospace(
                             color: mutedText,
                             fontSize: 9,

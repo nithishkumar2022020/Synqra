@@ -802,3 +802,83 @@ class EphemeralByokStore {
     );
   }
 }
+
+class PublicBackendConfig {
+  final String appEnv;
+  final String identityProvider;
+  final String entraTenantId;
+  final String entraSpaClientId;
+  final String entraApiAudience;
+  final bool allowVisitorByok;
+  final List<String> supportedByokProviders;
+  final List<String> supportedDiscoveryProviders;
+  final List<String> supportedExportFormats;
+
+  const PublicBackendConfig({
+    this.appEnv = 'production',
+    this.identityProvider = 'entra_id',
+    this.entraTenantId = '2f0550be-2612-465e-be20-3dcbfa2a8efd',
+    this.entraSpaClientId = 'e2881867-2e8c-4206-b450-37ec275dae0f',
+    this.entraApiAudience = 'api://ed5c9f51-f747-4154-bbc4-8292f42a7c60',
+    this.allowVisitorByok = true,
+    this.supportedByokProviders = const [
+      'gemini',
+      'groq',
+      'cerebras',
+      'openrouter',
+      'openai',
+    ],
+    this.supportedDiscoveryProviders = const [
+      'openalex',
+      'crossref',
+      'arxiv',
+      'semantic_scholar',
+      'pubmed',
+    ],
+    this.supportedExportFormats = const ['markdown', 'docx', 'latex', 'bibtex'],
+  });
+
+  String get entraApiScope =>
+      entraApiAudience.endsWith('/access_as_user')
+          ? entraApiAudience
+          : '$entraApiAudience/access_as_user';
+
+  factory PublicBackendConfig.fromJson(Map<String, dynamic> json) {
+    List<String> stringList(dynamic raw, List<String> fallback) {
+      if (raw is List) {
+        final parsed = raw.map((e) => e.toString()).toList();
+        if (parsed.isNotEmpty) return parsed;
+      }
+      return fallback;
+    }
+
+    return PublicBackendConfig(
+      appEnv: (json['app_env'] ?? 'production').toString(),
+      identityProvider: (json['identity_provider'] ?? 'entra_id').toString(),
+      entraTenantId:
+          (json['entra_tenant_id'] ?? '2f0550be-2612-465e-be20-3dcbfa2a8efd')
+              .toString(),
+      entraSpaClientId:
+          (json['entra_spa_client_id'] ??
+                  'e2881867-2e8c-4206-b450-37ec275dae0f')
+              .toString(),
+      entraApiAudience:
+          (json['entra_api_audience'] ??
+                  'api://ed5c9f51-f747-4154-bbc4-8292f42a7c60')
+              .toString(),
+      allowVisitorByok: json['allow_visitor_byok'] != false,
+      supportedByokProviders: stringList(
+        json['supported_byok_providers'],
+        const ['gemini', 'groq', 'cerebras', 'openrouter', 'openai'],
+      ),
+      supportedDiscoveryProviders: stringList(
+        json['supported_discovery_providers'],
+        const ['openalex', 'crossref', 'arxiv', 'semantic_scholar', 'pubmed'],
+      ),
+      supportedExportFormats: stringList(
+        json['supported_export_formats'],
+        const ['markdown', 'docx', 'latex', 'bibtex'],
+      ),
+    );
+  }
+}

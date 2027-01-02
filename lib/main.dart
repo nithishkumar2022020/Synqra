@@ -91,19 +91,31 @@ class SynqraScholarApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<ScholarStudioProvider>(
-      builder: (context, studio, _) {
+    final lightTheme = ScholarTheme.build(isDark: false);
+    final darkTheme = ScholarTheme.build(isDark: true);
+
+    return Selector<
+      ScholarStudioProvider,
+      ({bool isDark, bool isSignedIn, bool isInit})
+    >(
+      selector:
+          (_, studio) => (
+            isDark: studio.isDarkMode,
+            isSignedIn: studio.isSignedIn,
+            isInit: studio.isInitialized,
+          ),
+      builder: (context, state, _) {
         return MaterialApp(
           title: 'SYNQRA Scholar',
           debugShowCheckedModeBanner: false,
           scrollBehavior: const SynqraScrollBehavior(),
-          theme: ScholarTheme.build(isDark: false),
-          darkTheme: ScholarTheme.build(isDark: true),
-          themeMode: studio.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+          theme: lightTheme,
+          darkTheme: darkTheme,
+          themeMode: state.isDark ? ThemeMode.dark : ThemeMode.light,
           home: ScholarBootOverlay(
-            isAppInitialized: studio.isInitialized,
+            isAppInitialized: state.isInit,
             child:
-                studio.isSignedIn
+                state.isSignedIn
                     ? AdaptiveScholarShell(onSignedOut: () {})
                     : ScholarAuthScreen(onAuthenticated: () {}),
           ),

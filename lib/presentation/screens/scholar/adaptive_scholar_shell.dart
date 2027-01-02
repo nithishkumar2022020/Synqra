@@ -354,7 +354,13 @@ class _AdaptiveScholarShellState extends State<AdaptiveScholarShell> {
                     Expanded(
                       child: IndexedStack(
                         index: _selectedIndex,
-                        children: screens,
+                        children: [
+                          for (var i = 0; i < screens.length; i++)
+                            TickerMode(
+                              enabled: _selectedIndex == i,
+                              child: RepaintBoundary(child: screens[i]),
+                            ),
+                        ],
                       ),
                     ),
                   ],

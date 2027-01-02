@@ -134,14 +134,16 @@ class _ProvenanceMapGraphicState extends State<ProvenanceMapGraphic> {
       visual: SizedBox(
         height: slopeVisualHeight,
         width: double.infinity,
-        child: CustomPaint(
-          painter: _MiniSlopeSpecimenPainter(
-            linePrimary: p.supported,
-            lineBaseline: p.partial,
-            axisColor: p.borderStrong,
-            gridColor: p.border,
-            labelColor: p.inkSecondary,
-            textScale: textScale,
+        child: RepaintBoundary(
+          child: CustomPaint(
+            painter: _MiniSlopeSpecimenPainter(
+              linePrimary: p.supported,
+              lineBaseline: p.partial,
+              axisColor: p.borderStrong,
+              gridColor: p.border,
+              labelColor: p.inkSecondary,
+              textScale: textScale,
+            ),
           ),
         ),
       ),
@@ -217,74 +219,78 @@ class _ProvenanceMapGraphicState extends State<ProvenanceMapGraphic> {
             child: SizedBox(
               height: connectorHeight,
               width: double.infinity,
-              child: CustomPaint(
-                painter: _ProvenanceBezierPainter(
-                  activeSlot: activeIdx,
-                  leftColor: p.supported,
-                  rightColor: p.provenance,
-                  surfaceHi: p.surfaceSubtle,
-                  ruleStrong: p.borderStrong,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: p.surfaceSubtle,
-                            borderRadius: BorderRadius.circular(2),
-                            border: Border.all(
-                              color:
-                                  activeIdx == 0 ? p.supported : p.borderStrong,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _ProvenanceBezierPainter(
+                    activeSlot: activeIdx,
+                    leftColor: p.supported,
+                    rightColor: p.provenance,
+                    surfaceHi: p.surfaceSubtle,
+                    ruleStrong: p.borderStrong,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
                             ),
-                          ),
-                          child: Text(
-                            badge1,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: ScholarTypography.mono(
-                              color: p.ink,
-                              fontSize: 11,
+                            decoration: BoxDecoration(
+                              color: p.surfaceSubtle,
+                              borderRadius: BorderRadius.circular(2),
+                              border: Border.all(
+                                color:
+                                    activeIdx == 0
+                                        ? p.supported
+                                        : p.borderStrong,
+                              ),
                             ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: p.surfaceSubtle,
-                            borderRadius: BorderRadius.circular(2),
-                            border: Border.all(
-                              color:
-                                  activeIdx == 1
-                                      ? p.provenance
-                                      : p.borderStrong,
-                            ),
-                          ),
-                          child: Text(
-                            badge2,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: ScholarTypography.mono(
-                              color: p.ink,
-                              fontSize: 11,
+                            child: Text(
+                              badge1,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: ScholarTypography.mono(
+                                color: p.ink,
+                                fontSize: 11,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: p.surfaceSubtle,
+                              borderRadius: BorderRadius.circular(2),
+                              border: Border.all(
+                                color:
+                                    activeIdx == 1
+                                        ? p.provenance
+                                        : p.borderStrong,
+                              ),
+                            ),
+                            child: Text(
+                              badge2,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: ScholarTypography.mono(
+                                color: p.ink,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1044,19 +1050,21 @@ class LiteratureConstellationGraphic extends StatelessWidget {
                 return Stack(
                   children: [
                     Positioned.fill(
-                      child: CustomPaint(
-                        painter: _ConstellationRingsPainter(
-                          ruleColor: p.border,
-                          tickColor: p.borderStrong,
-                          oaColor: p.supported,
-                          arxivColor: p.provenance,
-                          pubmedColor: p.partial,
-                          pdfColor: p.inkSecondary,
-                          oaCount: oaCount,
-                          arxivCount: arxivCount,
-                          pubmedCount: pubmedCount,
-                          pdfCount: pdfCount,
-                          activeFilter: activeFilter,
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          painter: _ConstellationRingsPainter(
+                            ruleColor: p.border,
+                            tickColor: p.borderStrong,
+                            oaColor: p.supported,
+                            arxivColor: p.provenance,
+                            pubmedColor: p.partial,
+                            pdfColor: p.inkSecondary,
+                            oaCount: oaCount,
+                            arxivCount: arxivCount,
+                            pubmedCount: pubmedCount,
+                            pdfCount: pdfCount,
+                            activeFilter: activeFilter,
+                          ),
                         ),
                       ),
                     ),
@@ -1761,15 +1769,17 @@ class _ButterflySectionRow extends StatelessWidget {
                       Expanded(
                         child: SizedBox(
                           height: 16,
-                          child: CustomPaint(
-                            painter: _ButterflyBarPainter(
-                              support: support,
-                              conflict: conflict,
-                              maxMagnitude: maxMagnitude,
-                              supportColor: p.supported,
-                              conflictColor: p.contradicted,
-                              axisColor: p.ink,
-                              trackColor: p.border,
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _ButterflyBarPainter(
+                                support: support,
+                                conflict: conflict,
+                                maxMagnitude: maxMagnitude,
+                                supportColor: p.supported,
+                                conflictColor: p.contradicted,
+                                axisColor: p.ink,
+                                trackColor: p.border,
+                              ),
                             ),
                           ),
                         ),
@@ -1839,10 +1849,12 @@ class _ButterflyNumericAxis extends StatelessWidget {
         SizedBox(
           height: 6,
           width: double.infinity,
-          child: CustomPaint(
-            painter: _ButterflyAxisTicksPainter(
-              ruleColor: ruleColor,
-              zeroColor: ink,
+          child: RepaintBoundary(
+            child: CustomPaint(
+              painter: _ButterflyAxisTicksPainter(
+                ruleColor: ruleColor,
+                zeroColor: ink,
+              ),
             ),
           ),
         ),
@@ -2163,14 +2175,16 @@ class _CustodyModeTile extends StatelessWidget {
                       SizedBox(
                         width: 56,
                         height: 34,
-                        child: CustomPaint(
-                          painter: _TechnicalCustodyDiagramPainter(
-                            isVault: isVaultDiagram,
-                            accent: accent,
-                            inkSecondary: p.inkSecondary,
-                            ruleColor: p.borderStrong,
-                            fillColor: p.canvas,
-                            keyAccent: p.partial,
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            painter: _TechnicalCustodyDiagramPainter(
+                              isVault: isVaultDiagram,
+                              accent: accent,
+                              inkSecondary: p.inkSecondary,
+                              ruleColor: p.borderStrong,
+                              fillColor: p.canvas,
+                              keyAccent: p.partial,
+                            ),
                           ),
                         ),
                       ),
@@ -2611,14 +2625,16 @@ class _ZeroCostPoolLedgerRow extends StatelessWidget {
     final barPaintWidget = SizedBox(
       height: 14,
       width: double.infinity,
-      child: CustomPaint(
-        painter: _PoolSlotBarPainter(
-          quotaRatio: quotaUsedRatio,
-          latencyRatio: latencyRatio,
-          statusColor: accent,
-          latencyColor: p.provenance,
-          trackColor: p.surfaceSubtle,
-          thresholdTickColor: p.borderStrong,
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: _PoolSlotBarPainter(
+            quotaRatio: quotaUsedRatio,
+            latencyRatio: latencyRatio,
+            statusColor: accent,
+            latencyColor: p.provenance,
+            trackColor: p.surfaceSubtle,
+            thresholdTickColor: p.borderStrong,
+          ),
         ),
       ),
     );

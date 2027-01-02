@@ -31,7 +31,7 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        manifestPlaceholders += mapOf("appAuthRedirectScheme" to "com.example.synqra")
+        manifestPlaceholders += mapOf("appAuthRedirectScheme" to "msauth.com.example.my_flutter_proj_dq")
     }
 
     buildTypes {

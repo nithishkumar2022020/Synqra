@@ -63,20 +63,22 @@ class SynqraLogoMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = ScholarPalette.of(context);
     return ExcludeSemantics(
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: CustomPaint(
-          painter: SynqraLogoPainter(
-            canvasBg: p.surface,
-            borderStrong: p.borderStrong,
-            ruleSubtle: p.border,
-            ink: p.ink,
-            emerald: p.supported,
-            cyan: p.provenance,
-            drawProgress: drawProgress.clamp(0.0, 1.0),
-            scanProgress: scanProgress,
-            monochrome: monochrome,
+      child: RepaintBoundary(
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: CustomPaint(
+            painter: SynqraLogoPainter(
+              canvasBg: p.surface,
+              borderStrong: p.borderStrong,
+              ruleSubtle: p.border,
+              ink: p.ink,
+              emerald: p.supported,
+              cyan: p.provenance,
+              drawProgress: drawProgress.clamp(0.0, 1.0),
+              scanProgress: scanProgress,
+              monochrome: monochrome,
+            ),
           ),
         ),
       ),
@@ -850,16 +852,21 @@ class _ScholarLaserGlyphState extends State<ScholarLaserGlyph>
     final p = ScholarPalette.of(context);
     final fg = widget.color ?? p.supported;
     return ExcludeSemantics(
-      child: SizedBox(
-        width: widget.size,
-        height: widget.size,
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, _) {
-            return CustomPaint(
-              painter: _LaserGlyphPainter(color: fg, phase: _controller.value),
-            );
-          },
+      child: RepaintBoundary(
+        child: SizedBox(
+          width: widget.size,
+          height: widget.size,
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) {
+              return CustomPaint(
+                painter: _LaserGlyphPainter(
+                  color: fg,
+                  phase: _controller.value,
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -1011,20 +1018,22 @@ class _ScholarLoadingStageCardState extends State<ScholarLoadingStageCard>
             child: Row(
               children: [
                 ExcludeSemantics(
-                  child: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: AnimatedBuilder(
-                      animation: _controller,
-                      builder: (context, _) {
-                        return CustomPaint(
-                          painter: _LoadingSchematicPainter(
-                            variant: widget.variant,
-                            phase: _controller.value,
-                            palette: p,
-                          ),
-                        );
-                      },
+                  child: RepaintBoundary(
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: AnimatedBuilder(
+                        animation: _controller,
+                        builder: (context, _) {
+                          return CustomPaint(
+                            painter: _LoadingSchematicPainter(
+                              variant: widget.variant,
+                              phase: _controller.value,
+                              palette: p,
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -1360,20 +1369,22 @@ class _ScholarEdgeSchematicState extends State<ScholarEdgeSchematic>
   Widget build(BuildContext context) {
     final p = ScholarPalette.of(context);
     return ExcludeSemantics(
-      child: SizedBox(
-        width: widget.size,
-        height: widget.size,
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, _) {
-            return CustomPaint(
-              painter: _EdgeSchematicPainter(
-                kind: widget.kind,
-                phase: _controller.value,
-                palette: p,
-              ),
-            );
-          },
+      child: RepaintBoundary(
+        child: SizedBox(
+          width: widget.size,
+          height: widget.size,
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) {
+              return CustomPaint(
+                painter: _EdgeSchematicPainter(
+                  kind: widget.kind,
+                  phase: _controller.value,
+                  palette: p,
+                ),
+              );
+            },
+          ),
         ),
       ),
     );

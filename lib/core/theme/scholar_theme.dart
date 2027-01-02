@@ -210,6 +210,41 @@ class ScholarTypography {
     'monospace',
   ];
 
+  // Cache resolved GoogleFonts family names per weight to avoid repeated font
+  // registry lookups on every frame/widget build during 120Hz scrolling.
+  static final Map<FontWeight, String?> _newsreaderFamilyCache = {};
+  static final Map<FontWeight, String?> _jetBrainsMonoFamilyCache = {};
+
+  static String? _resolveNewsreaderFamily(FontWeight weight) {
+    if (!GoogleFonts.config.allowRuntimeFetching) return null;
+    if (_newsreaderFamilyCache.containsKey(weight)) {
+      return _newsreaderFamilyCache[weight];
+    }
+    try {
+      final family = GoogleFonts.newsreader(fontWeight: weight).fontFamily;
+      _newsreaderFamilyCache[weight] = family;
+      return family;
+    } catch (_) {
+      _newsreaderFamilyCache[weight] = null;
+      return null;
+    }
+  }
+
+  static String? _resolveJetBrainsMonoFamily(FontWeight weight) {
+    if (!GoogleFonts.config.allowRuntimeFetching) return null;
+    if (_jetBrainsMonoFamilyCache.containsKey(weight)) {
+      return _jetBrainsMonoFamilyCache[weight];
+    }
+    try {
+      final family = GoogleFonts.jetBrainsMono(fontWeight: weight).fontFamily;
+      _jetBrainsMonoFamilyCache[weight] = family;
+      return family;
+    } catch (_) {
+      _jetBrainsMonoFamilyCache[weight] = null;
+      return null;
+    }
+  }
+
   /// Editorial 400-weight serif display — zero heavy AI bold bloat.
   static TextStyle display({
     required Color color,
@@ -218,22 +253,9 @@ class ScholarTypography {
     double height = 1.18,
     double letterSpacing = -0.35,
   }) {
-    if (GoogleFonts.config.allowRuntimeFetching) {
-      try {
-        return GoogleFonts.newsreader(
-          color: color,
-          fontSize: fontSize,
-          fontWeight: FontWeight.w400,
-          height: height,
-          letterSpacing: letterSpacing,
-        ).copyWith(
-          fontWeight: FontWeight.w400,
-          fontFamilyFallback: _serifFallbacks,
-        );
-      } catch (_) {}
-    }
+    final family = _resolveNewsreaderFamily(FontWeight.w400);
     return TextStyle(
-      fontFamily: 'Iowan Old Style',
+      fontFamily: family ?? 'Iowan Old Style',
       fontFamilyFallback: _serifFallbacks,
       color: color,
       fontSize: fontSize,
@@ -249,18 +271,9 @@ class ScholarTypography {
     FontWeight fontWeight = FontWeight.w400,
     double height = 1.56,
   }) {
-    if (GoogleFonts.config.allowRuntimeFetching) {
-      try {
-        return GoogleFonts.newsreader(
-          color: color,
-          fontSize: fontSize,
-          fontWeight: fontWeight,
-          height: height,
-        ).copyWith(fontFamilyFallback: _serifFallbacks);
-      } catch (_) {}
-    }
+    final family = _resolveNewsreaderFamily(fontWeight);
     return TextStyle(
-      fontFamily: 'Iowan Old Style',
+      fontFamily: family ?? 'Iowan Old Style',
       fontFamilyFallback: _serifFallbacks,
       color: color,
       fontSize: fontSize,
@@ -293,22 +306,9 @@ class ScholarTypography {
     FontWeight fontWeight = FontWeight.w500,
     double height = 1.32,
   }) {
-    if (GoogleFonts.config.allowRuntimeFetching) {
-      try {
-        return GoogleFonts.jetBrainsMono(
-          color: color,
-          fontSize: fontSize,
-          fontWeight: fontWeight,
-          height: height,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ).copyWith(
-          fontFeatures: const [FontFeature.tabularFigures()],
-          fontFamilyFallback: _monoFallbacks,
-        );
-      } catch (_) {}
-    }
+    final family = _resolveJetBrainsMonoFamily(fontWeight);
     return TextStyle(
-      fontFamily: 'SF Mono',
+      fontFamily: family ?? 'SF Mono',
       fontFamilyFallback: _monoFallbacks,
       color: color,
       fontSize: fontSize,
@@ -442,7 +442,20 @@ class ScholarTheme {
           ? Duration.zero
           : const Duration(milliseconds: 200);
 
+  static ThemeData? _cachedLight;
+  static ThemeData? _cachedDark;
+  static bool? _cachedRuntimeFetching;
+
   static ThemeData build({required bool isDark}) {
+    final allowFetch = GoogleFonts.config.allowRuntimeFetching;
+    if (_cachedRuntimeFetching != allowFetch) {
+      _cachedLight = null;
+      _cachedDark = null;
+      _cachedRuntimeFetching = allowFetch;
+    }
+    final cached = isDark ? _cachedDark : _cachedLight;
+    if (cached != null) return cached;
+
     final p = isDark ? ScholarPalette.dark : ScholarPalette.light;
     final scheme = ColorScheme(
       brightness: isDark ? Brightness.dark : Brightness.light,
@@ -462,7 +475,7 @@ class ScholarTheme {
       outlineVariant: p.border.withValues(alpha: 0.65),
     );
 
-    return ThemeData(
+    final built = ThemeData(
       useMaterial3: true,
       brightness: scheme.brightness,
       colorScheme: scheme,
@@ -619,5 +632,11 @@ class ScholarTheme {
         behavior: SnackBarBehavior.floating,
       ),
     );
+    if (isDark) {
+      _cachedDark = built;
+    } else {
+      _cachedLight = built;
+    }
+    return built;
   }
 }

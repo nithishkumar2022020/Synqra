@@ -27,7 +27,16 @@ class SynqraScholarApiClient {
   }) : _client = client ?? http.Client(),
        _otel = otel;
 
+  static const String productionBaseUrl = String.fromEnvironment(
+    'SCHOLAR_API_URL',
+    defaultValue:
+        'https://synqra-api.grayplant-4c01bcbb.southeastasia.azurecontainerapps.io',
+  );
+
+  static const String legacyDuckDnsHost = 'synqra-api.duckdns.org';
+
   static const List<String> defaultCandidateUrls = <String>[
+    productionBaseUrl,
     'http://127.0.0.1:18421',
     'http://localhost:18421',
     'http://10.0.2.2:18421',
@@ -36,7 +45,7 @@ class SynqraScholarApiClient {
 
   static String normalizeBaseUrl(String rawUrl) {
     var trimmed = rawUrl.trim();
-    if (trimmed.isEmpty) return 'http://127.0.0.1:18421';
+    if (trimmed.isEmpty) return productionBaseUrl;
     for (final suffix in [
       '/questions/stream',
       '/questions',
@@ -53,6 +62,16 @@ class SynqraScholarApiClient {
   static bool isLocalDefaultUrl(String url) {
     final norm = normalizeBaseUrl(url).toLowerCase();
     return norm == 'http://localhost:8000' ||
+        norm == 'http://127.0.0.1:8000' ||
+        norm == 'http://127.0.0.1:18421' ||
+        norm == 'http://localhost:18421' ||
+        norm == 'http://10.0.2.2:18421';
+  }
+
+  static bool isLegacyDefaultUrl(String url) {
+    final norm = normalizeBaseUrl(url).toLowerCase();
+    return norm.contains(legacyDuckDnsHost) ||
+        norm == 'http://localhost:8000' ||
         norm == 'http://127.0.0.1:8000' ||
         norm == 'http://127.0.0.1:18421' ||
         norm == 'http://localhost:18421' ||
@@ -179,13 +198,18 @@ class SynqraScholarApiClient {
   }
 
   Future<bool> checkHealth(String baseUrl) async {
+    final normalized = normalizeBaseUrl(baseUrl);
+    final timeout =
+        isLocalDefaultUrl(normalized)
+            ? const Duration(milliseconds: 2200)
+            : const Duration(seconds: 20);
     try {
       final res = await requestJson(
-        baseUrl: baseUrl,
+        baseUrl: normalized,
         method: 'GET',
         path: '/health',
         operation: 'health.check',
-        timeout: const Duration(milliseconds: 2200),
+        timeout: timeout,
       );
       return res is Map && res['status'] == 'ok';
     } catch (_) {
@@ -193,8 +217,25 @@ class SynqraScholarApiClient {
     }
   }
 
-  /// Resolves the live SYNQRA Scholar backend across desktop (`127.0.0.1:18421`),
-  /// Android Emulator (`10.0.2.2:18421`), and custom user endpoints.
+  Future<PublicBackendConfig?> fetchPublicConfig(String baseUrl) async {
+    final normalized = normalizeBaseUrl(baseUrl);
+    try {
+      final res = await requestJson(
+        baseUrl: normalized,
+        method: 'GET',
+        path: '/api/v1/public/config',
+        operation: 'public.config',
+        timeout: const Duration(seconds: 15),
+      );
+      if (res is Map<String, dynamic>) {
+        return PublicBackendConfig.fromJson(res);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Resolves the live SYNQRA Scholar backend (Azure Container Apps production
+  /// by default, with local fallbacks only when probing a local endpoint).
   Future<({bool online, String resolvedUrl})> resolveHealthyBackend(
     String preferredUrl,
   ) async {
@@ -204,7 +245,9 @@ class SynqraScholarApiClient {
     }
     if (isLocalDefaultUrl(normalized)) {
       for (final candidate in defaultCandidateUrls) {
-        if (candidate == normalized) continue;
+        if (candidate == normalized || !isLocalDefaultUrl(candidate)) {
+          continue;
+        }
         if (await checkHealth(candidate)) {
           return (online: true, resolvedUrl: candidate);
         }
@@ -484,25 +527,28 @@ class SynqraScholarApiClient {
     EphemeralByokStore? byok,
   }) async {
     dynamic res;
-    try {
-      res = await requestJson(
-        baseUrl: baseUrl,
-        method: 'GET',
-        path: '/api/v1/research/orchestrator/health',
-        operation: 'orchestrator.health',
-        bearerToken: bearerToken,
-        byok: byok,
-        timeout: const Duration(seconds: 6),
-      );
-    } catch (_) {
-      res = await requestJson(
-        baseUrl: baseUrl,
-        method: 'GET',
-        path: '/api/v1/public/orchestrator-health',
-        operation: 'public.orchestrator_health',
-        timeout: const Duration(seconds: 6),
-      );
+    final hasAuth =
+        (bearerToken?.trim().isNotEmpty == true) || (byok?.hasAnyKeys == true);
+    if (hasAuth) {
+      try {
+        res = await requestJson(
+          baseUrl: baseUrl,
+          method: 'GET',
+          path: '/api/v1/research/orchestrator/health',
+          operation: 'orchestrator.health',
+          bearerToken: bearerToken,
+          byok: byok,
+          timeout: const Duration(seconds: 12),
+        );
+      } catch (_) {}
     }
+    res ??= await requestJson(
+      baseUrl: baseUrl,
+      method: 'GET',
+      path: '/api/v1/public/orchestrator-health',
+      operation: 'public.orchestrator_health',
+      timeout: const Duration(seconds: 12),
+    );
     if (res is Map<String, dynamic> && res['slots'] is List) {
       return (res['slots'] as List)
           .whereType<Map<String, dynamic>>()

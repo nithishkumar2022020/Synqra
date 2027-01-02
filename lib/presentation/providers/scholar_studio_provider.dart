@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/services/entra_auth_service.dart';
 import '../../core/services/otel_telemetry_service.dart';
 import '../../data/services/scholar_showcase_fixtures.dart';
 import '../../data/services/synqra_scholar_api_client.dart';
@@ -15,13 +16,14 @@ class ScholarStudioProvider extends ChangeNotifier {
   static const _kUserNameKey = 'scholar_user_name_v2';
   static const _kUserEmailKey = 'scholar_user_email_v2';
   static const _kAuthModeKey =
-      'scholar_auth_mode_v2'; // showcase | firebase | dev_token | byok_visitor
+      'scholar_auth_mode_v2'; // showcase | entra_id | firebase | dev_token | byok_visitor
   static const _kSignedInKey = 'scholar_signed_in_v2';
   static const _kByokJsonKey = 'scholar_ephemeral_byok_v2';
   static const _kShowcaseModeKey = 'scholar_showcase_mode_v2';
 
   final SynqraScholarApiClient _api;
   final OtelTelemetryService _otel;
+  final EntraAuthService _entraAuth;
 
   bool _isInitialized = false;
   bool _isDarkMode = true;
@@ -29,7 +31,9 @@ class ScholarStudioProvider extends ChangeNotifier {
   bool _useShowcaseFallback = true;
   bool _backendOnline = false;
   bool _autoSearchLiterature = true;
-  String _baseUrl = 'http://127.0.0.1:18421';
+  String _baseUrl = SynqraScholarApiClient.productionBaseUrl;
+  PublicBackendConfig _publicConfig = const PublicBackendConfig();
+  EntraAuthSession? _entraSession;
   String _authMode = 'showcase';
   String _userName = 'Dr. Elena Rostova';
   String _userEmail = 'elena.rostova@eth.ch';
@@ -96,9 +100,11 @@ class ScholarStudioProvider extends ChangeNotifier {
   ScholarStudioProvider({
     required SynqraScholarApiClient api,
     required OtelTelemetryService otel,
+    EntraAuthService? entraAuth,
     bool startSignedIn = false,
   }) : _api = api,
        _otel = otel,
+       _entraAuth = entraAuth ?? EntraAuthService(),
        _isSignedIn = startSignedIn {
     _init();
   }
@@ -109,10 +115,26 @@ class ScholarStudioProvider extends ChangeNotifier {
 
   static bool _isUuid(String value) => _uuidPattern.hasMatch(value.trim());
 
-  String get _effectiveBearerToken =>
-      _bearerToken.trim().isNotEmpty
-          ? _bearerToken.trim()
-          : 'dev-user:scholar-mobile';
+  /// Never send fake `dev-user:` bearer tokens to remote production Azure
+  /// (which rejects them with HTTP 500). Send only real JWTs (Entra/Firebase)
+  /// or leave empty so `X-SYNQRA-BYOK` guest mode authenticates cleanly.
+  String get _effectiveBearerToken {
+    final trimmed = _bearerToken.trim();
+    if (trimmed.isNotEmpty) {
+      if (trimmed.startsWith('dev-user:') &&
+          !SynqraScholarApiClient.isLocalDefaultUrl(_baseUrl)) {
+        return '';
+      }
+      return trimmed;
+    }
+    if (SynqraScholarApiClient.isLocalDefaultUrl(_baseUrl)) {
+      return 'dev-user:scholar-mobile';
+    }
+    return '';
+  }
+
+  bool get hasLiveBackendCredentials =>
+      _effectiveBearerToken.isNotEmpty || _ephemeralByok.hasAnyKeys;
 
   // Getters
   OtelTelemetryService get otel => _otel;
@@ -123,6 +145,9 @@ class ScholarStudioProvider extends ChangeNotifier {
   bool get backendOnline => _backendOnline;
   bool get autoSearchLiterature => _autoSearchLiterature;
   String get baseUrl => _baseUrl;
+  PublicBackendConfig get publicConfig => _publicConfig;
+  EntraAuthSession? get entraSession => _entraSession;
+  String get entraRedirectUri => EntraAuthService.redirectUri;
   String get authMode => _authMode;
   String get userName => _userName;
   String get userEmail => _userEmail;
@@ -193,8 +218,10 @@ class ScholarStudioProvider extends ChangeNotifier {
       final savedUrl = prefs.getString(_kBaseUrlKey);
       if (savedUrl != null &&
           savedUrl.isNotEmpty &&
-          savedUrl != 'http://localhost:8000') {
-        _baseUrl = savedUrl;
+          !SynqraScholarApiClient.isLegacyDefaultUrl(savedUrl)) {
+        _baseUrl = SynqraScholarApiClient.normalizeBaseUrl(savedUrl);
+      } else {
+        _baseUrl = SynqraScholarApiClient.productionBaseUrl;
       }
       _isDarkMode = prefs.getBool(_kDarkModeKey) ?? true;
       if (!_isSignedIn) {
@@ -204,6 +231,19 @@ class ScholarStudioProvider extends ChangeNotifier {
       _userName = prefs.getString(_kUserNameKey) ?? _userName;
       _userEmail = prefs.getString(_kUserEmailKey) ?? _userEmail;
       _bearerToken = prefs.getString(_kAuthTokenKey) ?? '';
+      if (_authMode == 'entra_id') {
+        final stored = await _entraAuth.loadSession();
+        if (stored != null && stored.accessToken.isNotEmpty) {
+          _entraSession = stored;
+          _bearerToken = stored.accessToken;
+          _userName = stored.displayName;
+          _userEmail = stored.email;
+        }
+      }
+      if (_bearerToken.startsWith('dev-user:') &&
+          !SynqraScholarApiClient.isLocalDefaultUrl(_baseUrl)) {
+        _bearerToken = '';
+      }
       _useShowcaseFallback =
           prefs.getBool(_kShowcaseModeKey) ?? (_authMode == 'showcase');
       if (_authMode != 'showcase' && !_useShowcaseFallback) {
@@ -218,8 +258,7 @@ class ScholarStudioProvider extends ChangeNotifier {
           for (final p in ByokProviderId.values) {
             final v = decoded[p.wire];
             if (v is List) {
-              parsedKeys[p.wire.isEmpty ? p : p] =
-                  v.map((e) => e.toString()).toList();
+              parsedKeys[p] = v.map((e) => e.toString()).toList();
             }
           }
           _ephemeralByok = EphemeralByokStore(
@@ -245,6 +284,10 @@ class ScholarStudioProvider extends ChangeNotifier {
     if (probe.online) {
       if (probe.resolvedUrl != _baseUrl) {
         _baseUrl = probe.resolvedUrl;
+      }
+      final cfg = await _api.fetchPublicConfig(_baseUrl);
+      if (cfg != null) {
+        _publicConfig = cfg;
       }
       try {
         final fetchedSlots = await _api.fetchOrchestratorSlots(
@@ -420,13 +463,52 @@ class ScholarStudioProvider extends ChangeNotifier {
     return true;
   }
 
+  /// Mode 1: Microsoft Entra ID (Authorization Code + PKCE).
+  Future<bool> signInWithEntra() async {
+    _isAuthenticating = true;
+    _authError = null;
+    notifyListeners();
+    try {
+      final cfg =
+          _backendOnline ? await _api.fetchPublicConfig(_baseUrl) : null;
+      if (cfg != null) {
+        _publicConfig = cfg;
+      }
+      final session = await _entraAuth.signInWithPkce(
+        publicConfig: _publicConfig,
+      );
+      _entraSession = session;
+      _bearerToken = session.accessToken;
+      _userName = session.displayName;
+      _userEmail = session.email;
+      _authMode = 'entra_id';
+      _useShowcaseFallback = false;
+      _autoSearchLiterature = true;
+      _resetToCleanLiveState();
+      _isSignedIn = true;
+      _isAuthenticating = false;
+      notifyListeners();
+      await _persistPrefs();
+      unawaited(refreshWorkspaceState());
+      return true;
+    } catch (e) {
+      _authError = 'Microsoft Entra ID sign-in failed: $e';
+      _isAuthenticating = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
   /// Zero-login live entry into the AI Research Assistant & 5-provider Search Engine.
   Future<void> enterLiveAssistantMode() async {
     _authError = null;
     _authMode = 'live_assistant';
     _userName = 'Researcher';
     _userEmail = 'assistant@synqra.scholar';
-    _bearerToken = 'dev-user:scholar-mobile';
+    _bearerToken =
+        SynqraScholarApiClient.isLocalDefaultUrl(_baseUrl)
+            ? 'dev-user:scholar-mobile'
+            : '';
     _useShowcaseFallback = false;
     _autoSearchLiterature = true;
     _resetToCleanLiveState();
@@ -473,9 +555,10 @@ class ScholarStudioProvider extends ChangeNotifier {
     setEphemeralKey(provider, trimmed);
     _authError = null;
     _authMode = 'byok_visitor';
-    _userName = '${provider.label} Visitor';
+    _userName = '${provider.label} Guest';
     _userEmail = 'ephemeral-byok@local.session';
-    _bearerToken = 'dev-user:byok-visitor';
+    // BYOK Guest Mode authenticates exclusively via X-SYNQRA-BYOK header on Azure.
+    _bearerToken = '';
     _useShowcaseFallback = false;
     _autoSearchLiterature = true;
     _resetToCleanLiveState();
@@ -488,6 +571,10 @@ class ScholarStudioProvider extends ChangeNotifier {
 
   Future<void> signOut() async {
     _runPollTimer?.cancel();
+    if (_authMode == 'entra_id') {
+      await _entraAuth.clearSession();
+    }
+    _entraSession = null;
     try {
       await FirebaseAuth.instance.signOut();
     } catch (_) {}
@@ -524,6 +611,27 @@ class ScholarStudioProvider extends ChangeNotifier {
     }
 
     try {
+      final cfg = await _api.fetchPublicConfig(_baseUrl);
+      if (cfg != null) {
+        _publicConfig = cfg;
+      }
+
+      if (_authMode == 'entra_id' &&
+          _entraSession != null &&
+          _entraSession!.isExpired) {
+        try {
+          final refreshed = await _entraAuth.refreshSession(
+            existing: _entraSession!,
+            publicConfig: _publicConfig,
+          );
+          if (refreshed != null) {
+            _entraSession = refreshed;
+            _bearerToken = refreshed.accessToken;
+            unawaited(_persistPrefs());
+          }
+        } catch (_) {}
+      }
+
       final fetchedSlots = await _api.fetchOrchestratorSlots(
         baseUrl: _baseUrl,
         bearerToken: _effectiveBearerToken,
@@ -533,30 +641,32 @@ class ScholarStudioProvider extends ChangeNotifier {
         _slots = fetchedSlots;
       }
 
-      if (_authMode != 'showcase') {
-        await _ensureLiveWorkspaceAndThread();
-      } else {
-        final wsList = await _api.listWorkspaces(
-          baseUrl: _baseUrl,
-          bearerToken: _effectiveBearerToken,
-          byok: _ephemeralByok,
-        );
-        if (wsList.isNotEmpty) {
-          _workspaces = wsList;
-          if (!_workspaces.any((w) => w.workspaceId == _activeWorkspaceId)) {
-            _activeWorkspaceId = _workspaces.first.workspaceId;
+      if (hasLiveBackendCredentials) {
+        if (_authMode != 'showcase') {
+          await _ensureLiveWorkspaceAndThread();
+        } else {
+          final wsList = await _api.listWorkspaces(
+            baseUrl: _baseUrl,
+            bearerToken: _effectiveBearerToken,
+            byok: _ephemeralByok,
+          );
+          if (wsList.isNotEmpty) {
+            _workspaces = wsList;
+            if (!_workspaces.any((w) => w.workspaceId == _activeWorkspaceId)) {
+              _activeWorkspaceId = _workspaces.first.workspaceId;
+            }
+            await _loadWorkspaceArtifacts(_activeWorkspaceId);
           }
-          await _loadWorkspaceArtifacts(_activeWorkspaceId);
         }
-      }
 
-      try {
-        _vaultKeys = await _api.listVaultKeys(
-          baseUrl: _baseUrl,
-          bearerToken: _effectiveBearerToken,
-          byok: _ephemeralByok,
-        );
-      } catch (_) {}
+        try {
+          _vaultKeys = await _api.listVaultKeys(
+            baseUrl: _baseUrl,
+            bearerToken: _effectiveBearerToken,
+            byok: _ephemeralByok,
+          );
+        } catch (_) {}
+      }
     } catch (e) {
       if (!_useShowcaseFallback) {
         _errorBanner = e.toString();
@@ -568,7 +678,7 @@ class ScholarStudioProvider extends ChangeNotifier {
   Future<void> _ensureLiveWorkspaceAndThread({
     bool forceLiveUpgrade = false,
   }) async {
-    if (!_backendOnline) return;
+    if (!_backendOnline || !hasLiveBackendCredentials) return;
     if (forceLiveUpgrade && _authMode == 'showcase') {
       _useShowcaseFallback = false;
     }
@@ -709,13 +819,13 @@ class ScholarStudioProvider extends ChangeNotifier {
   Future<void> createNewWorkspace(String title, {String? description}) async {
     final clean = title.trim();
     if (clean.isEmpty) return;
-    if (_backendOnline) {
+    if (_backendOnline && hasLiveBackendCredentials) {
       try {
         final ws = await _api.createWorkspace(
           baseUrl: _baseUrl,
           title: clean,
           description: description,
-          bearerToken: _bearerToken,
+          bearerToken: _effectiveBearerToken,
           byok: _ephemeralByok,
         );
         _workspaces = [ws, ..._workspaces];
@@ -780,12 +890,12 @@ class ScholarStudioProvider extends ChangeNotifier {
   Future<void> inspectSourceEvidence(String sourceId) async {
     _inspectedSourceId = sourceId;
     notifyListeners();
-    if (_backendOnline) {
+    if (_backendOnline && hasLiveBackendCredentials) {
       try {
         final spans = await _api.listSourceEvidence(
           baseUrl: _baseUrl,
           sourceId: sourceId,
-          bearerToken: _bearerToken,
+          bearerToken: _effectiveBearerToken,
           byok: _ephemeralByok,
         );
         if (spans.isNotEmpty) {
@@ -814,7 +924,7 @@ class ScholarStudioProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      if (_backendOnline) {
+      if (_backendOnline && hasLiveBackendCredentials) {
         await _ensureLiveWorkspaceAndThread(forceLiveUpgrade: true);
         final result = await _api.discoverSources(
           baseUrl: _baseUrl,
@@ -918,7 +1028,9 @@ class ScholarStudioProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      if (_backendOnline && (bytes != null || filePath != null)) {
+      if (_backendOnline &&
+          hasLiveBackendCredentials &&
+          (bytes != null || filePath != null)) {
         final uploaded = await _api.uploadWorkspacePdf(
           baseUrl: _baseUrl,
           workspaceId: _activeWorkspaceId,
@@ -926,7 +1038,7 @@ class ScholarStudioProvider extends ChangeNotifier {
           bytes: bytes,
           filePath: filePath,
           analyzeVisuals: _analyzeVisuals,
-          bearerToken: _bearerToken,
+          bearerToken: _effectiveBearerToken,
           byok: _ephemeralByok,
         );
         _sources = [
@@ -977,12 +1089,12 @@ class ScholarStudioProvider extends ChangeNotifier {
   }
 
   Future<void> removeSource(String sourceId) async {
-    if (_backendOnline) {
+    if (_backendOnline && hasLiveBackendCredentials) {
       try {
         await _api.deleteSource(
           baseUrl: _baseUrl,
           sourceId: sourceId,
-          bearerToken: _bearerToken,
+          bearerToken: _effectiveBearerToken,
           byok: _ephemeralByok,
         );
       } catch (_) {}
@@ -1003,14 +1115,14 @@ class ScholarStudioProvider extends ChangeNotifier {
         (title != null && title.trim().isNotEmpty)
             ? title.trim()
             : 'Inquiry ${_threads.length + 1}';
-    if (_backendOnline) {
+    if (_backendOnline && hasLiveBackendCredentials) {
       try {
         final created = await _api.createThread(
           baseUrl: _baseUrl,
           workspaceId: _activeWorkspaceId,
           title: threadTitle,
-          sourceIds: _selectedSourceIds.toList(),
-          bearerToken: _bearerToken,
+          sourceIds: _selectedSourceIds.where(_isUuid).toList(),
+          bearerToken: _effectiveBearerToken,
           byok: _ephemeralByok,
         );
         _threads = [created, ..._threads];
@@ -1036,12 +1148,12 @@ class ScholarStudioProvider extends ChangeNotifier {
     _activeThreadId = threadId;
     _selectedCitation = null;
     notifyListeners();
-    if (_backendOnline) {
+    if (_backendOnline && hasLiveBackendCredentials) {
       try {
         _messages = await _api.listMessages(
           baseUrl: _baseUrl,
           threadId: threadId,
-          bearerToken: _bearerToken,
+          bearerToken: _effectiveBearerToken,
           byok: _ephemeralByok,
         );
         notifyListeners();
@@ -1079,7 +1191,7 @@ class ScholarStudioProvider extends ChangeNotifier {
 
     final sw = Stopwatch()..start();
     try {
-      if (_backendOnline) {
+      if (_backendOnline && hasLiveBackendCredentials) {
         await _ensureLiveWorkspaceAndThread(forceLiveUpgrade: true);
 
         final hasOnlyShowcaseSources =
@@ -1235,7 +1347,7 @@ class ScholarStudioProvider extends ChangeNotifier {
           final topSources = direct.sources.take(4).toList();
           final builtCitations = <ScholarCitation>[];
           final synthesis = StringBuffer(
-            'Live scholarly search found **${direct.sources.length} papers** for “$clean” (start local backend on port 18421 or add a BYOK key for full LLM prose synthesis):\n\n',
+            'Live scholarly search found **${direct.sources.length} papers** for “$clean” (sign in with Microsoft Entra ID or add a BYOK key for full Azure LLM prose synthesis):\n\n',
           );
           for (var i = 0; i < topSources.length; i++) {
             final s = topSources[i];
@@ -1412,7 +1524,7 @@ class ScholarStudioProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      if (_backendOnline) {
+      if (_backendOnline && hasLiveBackendCredentials) {
         await _ensureLiveWorkspaceAndThread(forceLiveUpgrade: true);
         final run = await _api.submitRun(
           baseUrl: _baseUrl,
@@ -1519,7 +1631,7 @@ class ScholarStudioProvider extends ChangeNotifier {
         final run = await _api.getRun(
           baseUrl: _baseUrl,
           runId: runId,
-          bearerToken: _bearerToken,
+          bearerToken: _effectiveBearerToken,
           byok: _ephemeralByok,
         );
         _activeRun = run;
@@ -1528,7 +1640,7 @@ class ScholarStudioProvider extends ChangeNotifier {
           baseUrl: _baseUrl,
           runId: runId,
           afterEventId: lastId,
-          bearerToken: _bearerToken,
+          bearerToken: _effectiveBearerToken,
           byok: _ephemeralByok,
         );
         if (nextEvents.isNotEmpty) {
@@ -1539,7 +1651,7 @@ class ScholarStudioProvider extends ChangeNotifier {
           final draft = await _api.getRunDraft(
             baseUrl: _baseUrl,
             runId: runId,
-            bearerToken: _bearerToken,
+            bearerToken: _effectiveBearerToken,
             byok: _ephemeralByok,
           );
           if (draft != null) _activeDraft = draft;
@@ -1555,12 +1667,12 @@ class ScholarStudioProvider extends ChangeNotifier {
     final run = _activeRun;
     if (run == null || !run.isActive) return;
     _runPollTimer?.cancel();
-    if (_backendOnline) {
+    if (_backendOnline && hasLiveBackendCredentials) {
       try {
         _activeRun = await _api.cancelRun(
           baseUrl: _baseUrl,
           runId: run.runId,
-          bearerToken: _bearerToken,
+          bearerToken: _effectiveBearerToken,
           byok: _ephemeralByok,
         );
         notifyListeners();
@@ -1589,14 +1701,14 @@ class ScholarStudioProvider extends ChangeNotifier {
   }) async {
     final cur = _activeDraft;
     if (cur == null) return;
-    if (_backendOnline) {
+    if (_backendOnline && hasLiveBackendCredentials) {
       try {
         _activeDraft = await _api.updateDraft(
           baseUrl: _baseUrl,
           draftId: cur.draftId,
           title: title,
           sections: sections,
-          bearerToken: _bearerToken,
+          bearerToken: _effectiveBearerToken,
           byok: _ephemeralByok,
         );
         notifyListeners();
@@ -1620,13 +1732,13 @@ class ScholarStudioProvider extends ChangeNotifier {
   Future<void> reviewActiveDraft(String decision) async {
     final cur = _activeDraft;
     if (cur == null) return;
-    if (_backendOnline) {
+    if (_backendOnline && hasLiveBackendCredentials) {
       try {
         _activeDraft = await _api.reviewDraft(
           baseUrl: _baseUrl,
           draftId: cur.draftId,
           reviewStatus: decision,
-          bearerToken: _bearerToken,
+          bearerToken: _effectiveBearerToken,
           byok: _ephemeralByok,
         );
         notifyListeners();
@@ -1649,13 +1761,13 @@ class ScholarStudioProvider extends ChangeNotifier {
     if (!cur.isApproved) {
       throw StateError('Approve the draft before exporting');
     }
-    if (_backendOnline) {
+    if (_backendOnline && hasLiveBackendCredentials) {
       try {
         return await _api.exportDraftContent(
           baseUrl: _baseUrl,
           draftId: cur.draftId,
           format: format,
-          bearerToken: _bearerToken,
+          bearerToken: _effectiveBearerToken,
           byok: _ephemeralByok,
         );
       } catch (_) {}
@@ -1730,14 +1842,21 @@ class ScholarStudioProvider extends ChangeNotifier {
       );
     }
 
-    if (_backendOnline) {
+    if (_backendOnline && (!saveToServerVault || hasLiveBackendCredentials)) {
       try {
         final verification = await _api.verifyKey(
           baseUrl: _baseUrl,
           provider: provider,
           apiKey: trimmed,
-          bearerToken: _bearerToken,
-          byok: _ephemeralByok,
+          bearerToken: _effectiveBearerToken,
+          byok:
+              hasLiveBackendCredentials
+                  ? _ephemeralByok
+                  : EphemeralByokStore(
+                    keys: {
+                      provider: [trimmed],
+                    },
+                  ),
         );
         if (verification.valid) {
           if (saveToServerVault) {
@@ -1746,7 +1865,7 @@ class ScholarStudioProvider extends ChangeNotifier {
               provider: provider,
               apiKey: trimmed,
               label: label,
-              bearerToken: _bearerToken,
+              bearerToken: _effectiveBearerToken,
               byok: _ephemeralByok,
             );
             _vaultKeys = [saved, ..._vaultKeys];
@@ -1796,12 +1915,12 @@ class ScholarStudioProvider extends ChangeNotifier {
   }
 
   Future<void> removeVaultKey(String keyId) async {
-    if (_backendOnline) {
+    if (_backendOnline && hasLiveBackendCredentials) {
       try {
         await _api.deleteVaultKey(
           baseUrl: _baseUrl,
           keyId: keyId,
-          bearerToken: _bearerToken,
+          bearerToken: _effectiveBearerToken,
           byok: _ephemeralByok,
         );
       } catch (_) {}

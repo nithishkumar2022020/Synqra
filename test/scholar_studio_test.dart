@@ -4,6 +4,7 @@ import 'package:http/testing.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:my_flutter_proj_dq/core/services/entra_auth_service.dart';
 import 'package:my_flutter_proj_dq/core/services/otel_telemetry_service.dart';
 import 'package:my_flutter_proj_dq/core/theme/app_theme.dart';
 import 'package:my_flutter_proj_dq/core/theme/scholar_theme.dart';
@@ -91,18 +92,55 @@ void main() {
 
         await tester.tap(find.byKey(const Key('nav_research')));
         await tester.pumpAndSettle();
+        final researchScroll = find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        );
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('graphic_evidence_butterfly')),
+          260,
+          scrollable: researchScroll.first,
+          maxScrolls: 20,
+        );
         expect(
           find.byKey(const Key('graphic_evidence_butterfly')),
           findsOneWidget,
+        );
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('btn_approve_draft')),
+          260,
+          scrollable: researchScroll.first,
+          maxScrolls: 30,
         );
         expect(find.byKey(const Key('btn_approve_draft')), findsOneWidget);
 
         await tester.tap(find.byKey(const Key('nav_orchestrator')));
         await tester.pumpAndSettle();
+        final orchScroll = find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        );
+        if (find
+            .byKey(const Key('graphic_dual_custody_split'))
+            .evaluate()
+            .isEmpty) {
+          await tester.scrollUntilVisible(
+            find.byKey(const Key('graphic_dual_custody_split')),
+            260,
+            scrollable: orchScroll.first,
+            maxScrolls: 20,
+          );
+        }
         expect(
           find.byKey(const Key('graphic_dual_custody_split')),
           findsOneWidget,
         );
+        if (find.byKey(const Key('input_byok_api_key')).evaluate().isEmpty) {
+          await tester.scrollUntilVisible(
+            find.byKey(const Key('input_byok_api_key')),
+            260,
+            scrollable: orchScroll.first,
+            maxScrolls: 20,
+          );
+        }
         expect(find.byKey(const Key('input_byok_api_key')), findsOneWidget);
 
         // Toggle between Obsidian dark (default) and Archival Vellum light theme
@@ -187,12 +225,24 @@ void main() {
         const thrUuid = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
         const srcUuid = '99999999-8888-7777-6666-555555555555';
         var discovered = false;
+        String? capturedAuthHeader;
+        String? capturedByokHeader;
 
         final otel = OtelTelemetryService();
         final liveMock = MockClient((req) async {
           final p = req.url.path;
+          capturedAuthHeader ??= req.headers['Authorization'];
+          if (req.headers['X-SYNQRA-BYOK'] != null) {
+            capturedByokHeader = req.headers['X-SYNQRA-BYOK'];
+          }
           if (p == '/health') {
             return http.Response('{"status":"ok"}', 200);
+          }
+          if (p == '/api/v1/public/config') {
+            return http.Response(
+              '{"app_env":"production","identity_provider":"entra_id","entra_tenant_id":"2f0550be-2612-465e-be20-3dcbfa2a8efd","entra_spa_client_id":"e2881867-2e8c-4206-b450-37ec275dae0f","entra_api_audience":"api://ed5c9f51-f747-4154-bbc4-8292f42a7c60","allow_visitor_byok":true}',
+              200,
+            );
           }
           if (p.contains('orchestrator')) {
             return http.Response(
@@ -288,11 +338,31 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Tap primary "Start Assistant & Search" CTA (zero PDF, zero login)
-        final liveBtn = find.byKey(const Key('btn_launch_live_assistant'));
-        await tester.ensureVisible(liveBtn);
-        await tester.tap(liveBtn);
+        // Enter BYOK Guest Mode (instant live Azure access via X-SYNQRA-BYOK)
+        await studio.enterWithBrowserByok(
+          provider: ByokProviderId.gemini,
+          apiKey: 'AIzaTestGuestKey1234',
+        );
         await tester.pumpAndSettle();
+
+        expect(
+          studio.baseUrl,
+          'https://synqra-api.grayplant-4c01bcbb.southeastasia.azurecontainerapps.io',
+        );
+        expect(
+          studio.entraRedirectUri,
+          'msauth.com.example.my_flutter_proj_dq://auth',
+        );
+        expect(
+          EntraAuthService.discoveryUrlForTenant(
+            EntraAuthService.defaultTenantId,
+          ),
+          'https://login.microsoftonline.com/2f0550be-2612-465e-be20-3dcbfa2a8efd/v2.0/.well-known/openid-configuration',
+        );
+        expect(
+          EntraAuthService.defaultApiScope,
+          'api://ed5c9f51-f747-4154-bbc4-8292f42a7c60/access_as_user',
+        );
 
         // Lands directly on Ask tab with clean workspace (0 showcase demo PDFs)
         expect(
@@ -311,6 +381,17 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(discovered, isTrue);
+        expect(
+          capturedAuthHeader,
+          isNull,
+          reason:
+              'BYOK Guest Mode on Azure must never send fake dev-user Authorization header',
+        );
+        expect(
+          capturedByokHeader,
+          contains('"gemini":["AIzaTestGuestKey1234"]'),
+        );
+        expect(capturedByokHeader, contains('"strict_byok":false'));
         expect(studio.sources, hasLength(1));
         expect(
           studio.sources.first.title,

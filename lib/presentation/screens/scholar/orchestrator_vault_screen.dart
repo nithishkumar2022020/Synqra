@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/services/otel_telemetry_service.dart';
 import '../../../core/theme/scholar_theme.dart';
+import '../../../data/services/synqra_scholar_api_client.dart';
 import '../../../domain/models/scholar_models.dart';
 import '../../providers/scholar_studio_provider.dart';
 import '../../widgets/scholar_brand_motion.dart';
@@ -206,73 +207,73 @@ class _OrchestratorVaultScreenState extends State<OrchestratorVaultScreen> {
                 final horizontalPad = isCompact ? 14.0 : 24.0;
                 final verticalTop = isCompact ? 14.0 : 20.0;
 
-                final custodyLedger = _buildByokCustodySection(
-                  context,
-                  studio,
-                  p,
+                final custodyLedger = RepaintBoundary(
+                  child: _buildByokCustodySection(context, studio, p),
                 );
-                final slotPoolLedger = _buildSlotPoolLedgerSection(
-                  context,
-                  studio,
-                  p,
+                final slotPoolLedger = RepaintBoundary(
+                  child: _buildSlotPoolLedgerSection(context, studio, p),
                 );
-                final otelLedger = _buildOtelLedgerSection(context, studio, p);
-                final backendLedger = _buildBackendSessionSection(
-                  context,
-                  studio,
-                  p,
+                final otelLedger = RepaintBoundary(
+                  child: _buildOtelLedgerSection(context, studio, p),
+                );
+                final backendLedger = RepaintBoundary(
+                  child: _buildBackendSessionSection(context, studio, p),
                 );
 
-                return SingleChildScrollView(
+                Widget wrapWidth(Widget child) => Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1180),
+                    child: SizedBox(width: double.infinity, child: child),
+                  ),
+                );
+
+                return ListView(
+                  cacheExtent: 720,
                   padding: EdgeInsets.fromLTRB(
                     horizontalPad,
                     verticalTop,
                     horizontalPad,
                     32,
                   ),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1180),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _buildMasthead(context, studio, p),
-                          if (studio.errorBanner != null) ...[
-                            const SizedBox(height: 12),
-                            _buildErrorBanner(context, studio, p),
+                  children: [
+                    wrapWidth(_buildMasthead(context, studio, p)),
+                    if (studio.errorBanner != null) ...[
+                      const SizedBox(height: 12),
+                      wrapWidth(_buildErrorBanner(context, studio, p)),
+                    ],
+                    const SizedBox(height: 16),
+                    if (isWideSplit) ...[
+                      wrapWidth(
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 11, child: custodyLedger),
+                            const SizedBox(width: 20),
+                            Expanded(flex: 12, child: slotPoolLedger),
                           ],
-                          const SizedBox(height: 16),
-                          if (isWideSplit) ...[
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(flex: 11, child: custodyLedger),
-                                const SizedBox(width: 20),
-                                Expanded(flex: 12, child: slotPoolLedger),
-                              ],
-                            ),
-                            const SizedBox(height: 20),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(flex: 12, child: otelLedger),
-                                const SizedBox(width: 20),
-                                Expanded(flex: 11, child: backendLedger),
-                              ],
-                            ),
-                          ] else ...[
-                            custodyLedger,
-                            const SizedBox(height: 18),
-                            slotPoolLedger,
-                            const SizedBox(height: 18),
-                            otelLedger,
-                            const SizedBox(height: 18),
-                            backendLedger,
-                          ],
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
+                      const SizedBox(height: 20),
+                      wrapWidth(
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 12, child: otelLedger),
+                            const SizedBox(width: 20),
+                            Expanded(flex: 11, child: backendLedger),
+                          ],
+                        ),
+                      ),
+                    ] else ...[
+                      wrapWidth(custodyLedger),
+                      const SizedBox(height: 18),
+                      wrapWidth(slotPoolLedger),
+                      const SizedBox(height: 18),
+                      wrapWidth(otelLedger),
+                      const SizedBox(height: 18),
+                      wrapWidth(backendLedger),
+                    ],
+                  ],
                 );
               },
             ),
@@ -1442,8 +1443,9 @@ class _OrchestratorVaultScreenState extends State<OrchestratorVaultScreen> {
     ScholarPalette p,
   ) {
     const presets = <String>[
+      SynqraScholarApiClient.productionBaseUrl,
+      'http://127.0.0.1:18421',
       'http://localhost:8000',
-      'https://synqra-api.duckdns.org',
     ];
 
     final statusFg = studio.backendOnline ? p.supported : p.provenance;
@@ -1569,7 +1571,7 @@ class _OrchestratorVaultScreenState extends State<OrchestratorVaultScreen> {
                     onSubmitted: (_) => _handleSaveEndpoint(studio),
                     style: ScholarTypography.mono(color: p.ink, fontSize: 13),
                     decoration: const InputDecoration(
-                      hintText: 'http://localhost:8000',
+                      hintText: SynqraScholarApiClient.productionBaseUrl,
                     ),
                   ),
                 ),
@@ -1594,6 +1596,14 @@ class _OrchestratorVaultScreenState extends State<OrchestratorVaultScreen> {
                         palette: p,
                       ),
                   ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Entra ID mobile redirect URI: ${studio.entraRedirectUri}',
+                  style: ScholarTypography.mono(
+                    color: p.inkSecondary,
+                    fontSize: 11,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 _buildRuledSwitchRow(

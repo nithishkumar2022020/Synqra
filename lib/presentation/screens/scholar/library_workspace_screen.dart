@@ -275,6 +275,7 @@ class _LibraryWorkspaceScreenState extends State<LibraryWorkspaceScreen> {
             }).toList();
 
     return CustomScrollView(
+      cacheExtent: 720,
       slivers: [
         SliverPadding(
           padding: EdgeInsets.fromLTRB(
@@ -326,10 +327,13 @@ class _LibraryWorkspaceScreenState extends State<LibraryWorkspaceScreen> {
                 onRunDiscovery: () => _handleRunDiscovery(studio),
               ),
               const SizedBox(height: 12),
-              LiteratureConstellationGraphic(
-                sources: allSources,
-                activeFilter: _clusterFilter,
-                onSelectFilter: (next) => setState(() => _clusterFilter = next),
+              RepaintBoundary(
+                child: LiteratureConstellationGraphic(
+                  sources: allSources,
+                  activeFilter: _clusterFilter,
+                  onSelectFilter:
+                      (next) => setState(() => _clusterFilter = next),
+                ),
               ),
               const SizedBox(height: 12),
               _WorkspaceIngestionToolbar(

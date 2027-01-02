@@ -53,6 +53,17 @@
         <key>CFBundleTypeRole</key>
         <string>Editor</string>
         <key>CFBundleURLName</key>
+        <string>msauth.com.example.my_flutter_proj_dq</string>
+        <key>CFBundleURLSchemes</key>
+        <array>
+          <string>msauth.com.example.my_flutter_proj_dq</string>
+          <string>msauth.com.example.myFlutterProjDq</string>
+        </array>
+      </dict>
+      <dict>
+        <key>CFBundleTypeRole</key>
+        <string>Editor</string>
+        <key>CFBundleURLName</key>
         <string>com.example.synqra</string>
         <key>CFBundleURLSchemes</key>
         <array>
