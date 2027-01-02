@@ -98,7 +98,7 @@ class RagSessionProvider extends ChangeNotifier {
         detail:
             settings?.useOfflineSimulation == true
                 ? 'Preparing local offline simulation ($scopeSummary)'
-                : 'Target: ${settings?.sseEndpoint ?? 'https://synqra-api.duckdns.org/questions/stream'} · $scopeSummary',
+                : 'Target: ${settings?.sseEndpoint ?? ProfileSettings.productionEndpoint} · $scopeSummary',
         state: ProcessStepState.active,
       ),
     ];

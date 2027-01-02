@@ -29,6 +29,7 @@ class ProfileSettingsRepository implements IProfileSettingsRepository {
           endpoint.contains('localhost') ||
           endpoint.contains('127.0.0.1') ||
           endpoint.contains('api.synqra.ai') ||
+          endpoint.contains('synqra-api.duckdns.org') ||
           endpoint.contains('32.236.134.203') ||
           endpoint.contains('15.134.145.177')) {
         endpoint = defaults.sseEndpoint;

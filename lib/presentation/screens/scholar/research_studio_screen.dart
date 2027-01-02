@@ -228,42 +228,41 @@ class _ResearchStudioScreenState extends State<ResearchStudioScreen> {
           final isWideDesktop = constraints.maxWidth >= 1024;
           final horizontalPad = constraints.maxWidth < 600 ? 14.0 : 24.0;
 
-          final mainColumn = Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _StudioEditorialHeader(studio: studio),
+          final mainItems = <Widget>[
+            _StudioEditorialHeader(studio: studio),
+            const SizedBox(height: 14),
+            _BoundedRunComposerCard(
+              studio: studio,
+              questionController: _questionController,
+              validationHint: _validationHint,
+              onClearValidation: () {
+                if (_validationHint != null) {
+                  setState(() => _validationHint = null);
+                }
+              },
+              onStartRun: () => _handleStartRun(studio),
+            ),
+            if (studio.isSubmittingRun) ...[
               const SizedBox(height: 14),
-              _BoundedRunComposerCard(
-                studio: studio,
-                questionController: _questionController,
-                validationHint: _validationHint,
-                onClearValidation: () {
-                  if (_validationHint != null) {
-                    setState(() => _validationHint = null);
-                  }
-                },
-                onStartRun: () => _handleStartRun(studio),
+              const ScholarLoadingStageCard(
+                variant: ScholarLoadingVariant.synthesisPipeline,
+                title: 'Executing bounded multi-agent synthesis',
+                subtitle:
+                    'Decomposing sub-questions, retrieving verifiable spans, and auditing claim grounding…',
+                badge: '[PIPELINE · LIVE]',
               ),
-              if (studio.isSubmittingRun) ...[
-                const SizedBox(height: 14),
-                const ScholarLoadingStageCard(
-                  variant: ScholarLoadingVariant.synthesisPipeline,
-                  title: 'Executing bounded multi-agent synthesis',
-                  subtitle:
-                      'Decomposing sub-questions, retrieving verifiable spans, and auditing claim grounding…',
-                  badge: '[PIPELINE · LIVE]',
-                ),
-              ],
-              if (studio.activeRun != null) ...[
-                const SizedBox(height: 14),
-                _LiveRunStatusCard(
-                  run: studio.activeRun!,
-                  events: studio.runEvents,
-                ),
-              ],
-              if (draft != null) ...[
-                const SizedBox(height: 14),
-                DivergingEvidenceButterflyGraphic(
+            ],
+            if (studio.activeRun != null) ...[
+              const SizedBox(height: 14),
+              _LiveRunStatusCard(
+                run: studio.activeRun!,
+                events: studio.runEvents,
+              ),
+            ],
+            if (draft != null) ...[
+              const SizedBox(height: 14),
+              RepaintBoundary(
+                child: DivergingEvidenceButterflyGraphic(
                   draft: draft,
                   onSelectSectionIndex: (index) {
                     if (index >= 0 && index < draft.sections.length) {
@@ -274,44 +273,45 @@ class _ResearchStudioScreenState extends State<ResearchStudioScreen> {
                     }
                   },
                 ),
-                const SizedBox(height: 14),
-                _ManuscriptFolioCard(
-                  draft: draft,
-                  highlightedClaimId: studio.highlightedClaimId,
-                  onEditManuscript:
-                      () => _openEditManuscriptDialog(context, studio, draft),
-                  onSelectClaimId: (claimId) => studio.highlightClaim(claimId),
-                ),
-                const SizedBox(height: 16),
-                _ClaimVerificationMatrixCard(
-                  studio: studio,
-                  draft: draft,
-                  showInlineEvidence: !isWideDesktop,
-                  onOpenBottomSheet:
-                      (claim) =>
-                          _openProvenanceBottomSheet(context, studio, claim),
-                ),
-                const SizedBox(height: 16),
-                _ReviewGateAndExportCard(
-                  draft: draft,
-                  onApprove: () => studio.reviewActiveDraft('approved'),
-                  onReject: () => studio.reviewActiveDraft('rejected'),
-                  onExport: (fmt) => _handleExportFormat(context, studio, fmt),
-                ),
-              ],
-              const SizedBox(height: 24),
+              ),
+              const SizedBox(height: 14),
+              _ManuscriptFolioCard(
+                draft: draft,
+                highlightedClaimId: studio.highlightedClaimId,
+                onEditManuscript:
+                    () => _openEditManuscriptDialog(context, studio, draft),
+                onSelectClaimId: (claimId) => studio.highlightClaim(claimId),
+              ),
+              const SizedBox(height: 16),
+              _ClaimVerificationMatrixCard(
+                studio: studio,
+                draft: draft,
+                showInlineEvidence: !isWideDesktop,
+                onOpenBottomSheet:
+                    (claim) =>
+                        _openProvenanceBottomSheet(context, studio, claim),
+              ),
+              const SizedBox(height: 16),
+              _ReviewGateAndExportCard(
+                draft: draft,
+                onApprove: () => studio.reviewActiveDraft('approved'),
+                onReject: () => studio.reviewActiveDraft('rejected'),
+                onExport: (fmt) => _handleExportFormat(context, studio, fmt),
+              ),
             ],
-          );
+            const SizedBox(height: 24),
+          ];
 
           if (!isWideDesktop) {
-            return SingleChildScrollView(
+            return ListView(
+              cacheExtent: 720,
               padding: EdgeInsets.fromLTRB(
                 horizontalPad,
                 14,
                 horizontalPad,
                 24,
               ),
-              child: mainColumn,
+              children: mainItems,
             );
           }
 
@@ -321,9 +321,10 @@ class _ResearchStudioScreenState extends State<ResearchStudioScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: SingleChildScrollView(
+                child: ListView(
+                  cacheExtent: 720,
                   padding: EdgeInsets.fromLTRB(horizontalPad, 20, 18, 28),
-                  child: mainColumn,
+                  children: mainItems,
                 ),
               ),
               Container(

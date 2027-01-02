@@ -268,6 +268,7 @@ class _GroundedChatScreenState extends State<GroundedChatScreen> {
                         )
                         : ListView.separated(
                           controller: _scrollController,
+                          cacheExtent: 720,
                           padding: EdgeInsets.symmetric(
                             horizontal: compactPadding,
                             vertical: 14,
@@ -283,17 +284,20 @@ class _GroundedChatScreenState extends State<GroundedChatScreen> {
                                   constraints: const BoxConstraints(
                                     maxWidth: 780,
                                   ),
-                                  child: ProvenanceMapGraphic(
-                                    citations:
-                                        latestAssistant?.citations ?? const [],
-                                    selectedCitation: studio.selectedCitation,
-                                    onSelectCitation:
-                                        (cit) => _handleCitationTap(
-                                          context,
-                                          studio,
-                                          cit,
-                                          isWide: isWide,
-                                        ),
+                                  child: RepaintBoundary(
+                                    child: ProvenanceMapGraphic(
+                                      citations:
+                                          latestAssistant?.citations ??
+                                          const [],
+                                      selectedCitation: studio.selectedCitation,
+                                      onSelectCitation:
+                                          (cit) => _handleCitationTap(
+                                            context,
+                                            studio,
+                                            cit,
+                                            isWide: isWide,
+                                          ),
+                                    ),
                                   ),
                                 ),
                               );
@@ -1244,6 +1248,7 @@ class _UserInquiryBlock extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: radius,
+        clipBehavior: Clip.hardEdge,
         child: Container(
           width: double.infinity,
           decoration: BoxDecoration(
@@ -1332,6 +1337,7 @@ class _AssistantManuscriptCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: radius,
+        clipBehavior: Clip.hardEdge,
         child: Container(
           decoration: BoxDecoration(
             border: Border(
@@ -2119,6 +2125,7 @@ class _ProvenanceEvidenceCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: radius,
+        clipBehavior: Clip.hardEdge,
         child: Container(
           decoration: BoxDecoration(
             border: Border(

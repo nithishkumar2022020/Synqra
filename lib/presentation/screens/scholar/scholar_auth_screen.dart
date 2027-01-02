@@ -66,6 +66,11 @@ class _ScholarAuthScreenState extends State<ScholarAuthScreen> {
     if (mounted) widget.onAuthenticated();
   }
 
+  Future<void> _enterWithEntra(ScholarStudioProvider studio) async {
+    final ok = await studio.signInWithEntra();
+    if (ok && mounted) widget.onAuthenticated();
+  }
+
   Future<void> _enterShowcase(ScholarStudioProvider studio) async {
     await studio.enterZeroCostShowcase();
     if (mounted) widget.onAuthenticated();
@@ -393,6 +398,77 @@ class _ScholarAuthScreenState extends State<ScholarAuthScreen> {
                                           ),
                                         ),
                                       ],
+                                      if (_modeIndex == 0) ...[
+                                        OutlinedButton.icon(
+                                          key: const Key('btn_auth_entra'),
+                                          onPressed:
+                                              studio.isAuthenticating
+                                                  ? null
+                                                  : () =>
+                                                      _enterWithEntra(studio),
+                                          style: OutlinedButton.styleFrom(
+                                            minimumSize: const Size.fromHeight(
+                                              48,
+                                            ),
+                                            side: BorderSide(
+                                              color: p.borderStrong,
+                                              width: 1,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    ScholarTheme.radiusMd,
+                                                  ),
+                                            ),
+                                          ),
+                                          icon: Icon(
+                                            Icons.verified_user_outlined,
+                                            size: 16,
+                                            color: p.supported,
+                                          ),
+                                          label: Text(
+                                            'Sign in with Microsoft Entra ID',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: ScholarTypography.sans(
+                                              color: p.ink,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Divider(
+                                                color: p.border,
+                                                height: 1,
+                                              ),
+                                            ),
+                                            Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                  ),
+                                              child: Text(
+                                                'or email',
+                                                style: ScholarTypography.mono(
+                                                  color: p.inkSecondary,
+                                                  fontSize: 10.5,
+                                                ),
+                                              ),
+                                            ),
+                                            Expanded(
+                                              child: Divider(
+                                                color: p.border,
+                                                height: 1,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 12),
+                                      ],
                                       if (_modeIndex == 2) ...[
                                         Text(
                                           'Device-only TLS header (X-SYNQRA-BYOK)',
@@ -616,7 +692,7 @@ class _ScholarAuthScreenState extends State<ScholarAuthScreen> {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              '[\$0.00\u00A0stack] Firebase\u00A0Auth\u00A0Free\u00A0Tier · W3C\u00A0traceparent · pgvector\u00A0+\u00A0tsvector\u00A0RRF',
+                              '[\$0.00\u00A0stack] Azure\u00A0Container\u00A0Apps · Neon\u00A0pgvector · Cloudflare\u00A0R2 · Entra\u00A0ID\u00A0PKCE',
                               textAlign: TextAlign.left,
                               style: ScholarTypography.mono(
                                 color: p.inkSecondary,

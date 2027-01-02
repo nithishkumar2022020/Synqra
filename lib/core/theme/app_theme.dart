@@ -2,8 +2,10 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Global smooth scroll behavior enabling inertial momentum scrolling
-/// and fluid trackpad/mouse/touch gestures across all platforms (Web, Desktop, Mobile).
+/// Global smooth scroll behavior with platform-native physics:
+/// - Android / Linux / Fuchsia: crisp `ClampingScrollPhysics` + native Material 3
+///   `StretchingOverscrollIndicator` for zero-jitter 120Hz fling deceleration.
+/// - iOS / macOS / Web: fluid `BouncingScrollPhysics` with momentum damping.
 class SynqraScrollBehavior extends MaterialScrollBehavior {
   const SynqraScrollBehavior();
 
@@ -17,7 +19,38 @@ class SynqraScrollBehavior extends MaterialScrollBehavior {
 
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) {
-    return const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+    final platform = getPlatform(context);
+    switch (platform) {
+      case TargetPlatform.iOS:
+      case TargetPlatform.macOS:
+        return const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        );
+      case TargetPlatform.android:
+      case TargetPlatform.fuchsia:
+      case TargetPlatform.linux:
+      case TargetPlatform.windows:
+        return const ClampingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        );
+    }
+  }
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    final platform = getPlatform(context);
+    if (platform == TargetPlatform.android ||
+        platform == TargetPlatform.fuchsia) {
+      return StretchingOverscrollIndicator(
+        axisDirection: details.direction,
+        child: child,
+      );
+    }
+    return child;
   }
 }
 
